@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Celfflow კაბინეტი</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Georgian:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: brand sidebar (top bar on phones) + one working area that swaps between dashboard, calendar and client database; details open in a side drawer. */
+:root{
+  --bg:#F6F3F8; --surface:#FFFFFF; --surface-2:#F2EDF5; --line:#E4DCEA; --fg:#1A1026; --muted:#6E6579;
+  --primary:#502087; --primary-soft:#EFE7F7; --primary-fg:#FFFFFF;
+  --accent:#FF0081; --accent-soft:#FFE4F1;
+  --ok:#0E7C66; --ok-soft:#DCF2EC; --warn:#9A6A12; --warn-soft:#FFF2D4; --bad:#D02A24; --bad-soft:#FFE4E2;
+  --grid:#EEE8F2;
+  --shadow:0 1px 2px rgba(26,16,38,.06), 0 12px 32px -18px rgba(80,32,135,.35);
+  --f-body:"Noto Sans Georgian", Sylfaen, "Segoe UI", system-ui, sans-serif;
+  --f-mono:"JetBrains Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#120B1A; --surface:#1C1426; --surface-2:#261C32; --line:#382E45; --fg:#F3EEF7; --muted:#A99FB5;
+  --primary:#B48BE6; --primary-soft:#33244A; --primary-fg:#1A1026;
+  --accent:#FF4FA3; --accent-soft:#46182F;
+  --ok:#4FD1AE; --ok-soft:#10372D; --warn:#FFC83D; --warn-soft:#3A2D10; --bad:#FF6B66; --bad-soft:#45191A;
+  --grid:#2A2135;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 16px 36px -20px rgba(0,0,0,.8);
+  color-scheme: dark; } }
+:root[data-theme="dark"]{
+  --bg:#120B1A; --surface:#1C1426; --surface-2:#261C32; --line:#382E45; --fg:#F3EEF7; --muted:#A99FB5;
+  --primary:#B48BE6; --primary-soft:#33244A; --primary-fg:#1A1026;
+  --accent:#FF4FA3; --accent-soft:#46182F;
+  --ok:#4FD1AE; --ok-soft:#10372D; --warn:#FFC83D; --warn-soft:#3A2D10; --bad:#FF6B66; --bad-soft:#45191A;
+  --grid:#2A2135;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 16px 36px -20px rgba(0,0,0,.8);
+  color-scheme: dark; }
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg); color:var(--fg); font:14px/1.5 var(--f-body)}
+button{font:inherit; color:inherit; cursor:pointer}
+a{color:var(--primary)}
+button:focus-visible, input:focus-visible, a:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+
+.app{display:grid; grid-template-columns:232px minmax(0,1fr); min-height:100vh}
+.side{background:var(--surface); border-right:1px solid var(--line); padding:22px 14px; display:flex; flex-direction:column; gap:22px; position:sticky; top:0; height:100vh}
+.brand{display:flex; align-items:center; gap:10px; padding:0 8px}
+.logo{width:38px; height:38px; border-radius:11px; flex:none}
+.brand b{font:800 20px/1 var(--f-body); letter-spacing:-.02em}
+.brand b span{color:var(--accent)}
+.brand small{display:block; font-size:11.5px; color:var(--muted); margin-top:3px}
+.nav{display:grid; gap:4px}
+.nav a{display:flex; align-items:center; gap:10px; padding:10px 12px; border-radius:12px; color:var(--muted); text-decoration:none; font-weight:600}
+.nav a svg{width:18px; height:18px; flex:none}
+.nav a:hover{background:var(--surface-2); color:var(--fg)}
+.nav a[aria-current="page"]{background:var(--primary); color:var(--primary-fg)}
+.side-foot{margin-top:auto; display:grid; gap:10px; font-size:12px; color:var(--muted)}
+.tg{display:flex; gap:10px; align-items:center; background:var(--surface-2); border-radius:12px; padding:10px 12px}
+.tg .d{width:8px; height:8px; border-radius:50%; background:var(--ok); flex:none}
+.side-foot a{font-weight:600; text-decoration:none}
+
+.main{min-width:0; padding:26px max(16px, env(safe-area-inset-right,0px)) 48px 28px; display:grid; gap:20px; align-content:start}
+.head{display:flex; flex-wrap:wrap; justify-content:space-between; align-items:flex-end; gap:10px 20px}
+.head h1{font:800 26px/1.2 var(--f-body); margin:0; letter-spacing:-.01em; text-wrap:balance}
+.head p{margin:4px 0 0; color:var(--muted)}
+.demo{font-size:12px; color:var(--muted); display:flex; gap:8px; align-items:center}
+.badge{font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:3px 9px; border-radius:99px; background:var(--accent); color:#fff}
+
+.card{background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:18px 20px; box-shadow:var(--shadow); min-width:0}
+.card h2{font:700 15.5px/1.3 var(--f-body); margin:0}
+.card .sub{color:var(--muted); font-size:12.5px; margin:3px 0 0}
+.card-h{display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:14px; flex-wrap:wrap}
+
+/* KPI */
+.kpis{display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:14px}
+.kpi{padding:16px 18px}
+.kpi .k{font-size:12.5px; color:var(--muted); font-weight:500}
+.kpi .v{font:800 30px/1.15 var(--f-body); margin-top:6px; font-variant-numeric:tabular-nums}
+.kpi .n{font-size:12px; color:var(--muted); margin-top:4px}
+.kpi .n b{font-weight:600}
+.kpi.hero{background:linear-gradient(135deg, var(--primary), #7A2BA8 55%, var(--accent)); border:0; color:#fff}
+.kpi.hero .k, .kpi.hero .n{color:rgba(255,255,255,.82)}
+.up{color:var(--ok)} .down{color:var(--bad)}
+
+.grid2{display:grid; grid-template-columns:minmax(0,1.35fr) minmax(0,1fr); gap:14px; align-items:start}
+.grid2 > div{display:grid; gap:14px; min-width:0}
+
+/* chart */
+.chart{position:relative}
+.chart svg{display:block; width:100%; height:auto; overflow:visible}
+.chart text{font-family:var(--f-body); font-size:11.5px; fill:var(--muted)}
+.chart .val{fill:var(--fg); font-weight:600; font-size:12px}
+.chart .bar{fill:var(--primary)}
+.chart .bar.pre{fill:var(--muted); opacity:.45}
+.chart .hit{fill:transparent; cursor:default}
+.chart .gl{stroke:var(--grid); stroke-width:1}
+.chart .base{stroke:var(--line); stroke-width:1}
+.chart .mark{stroke:var(--accent); stroke-width:1.5; stroke-dasharray:4 4}
+.chart .marklbl{fill:var(--accent); font-weight:600}
+.legend{display:flex; gap:14px; flex-wrap:wrap; font-size:12px; color:var(--muted)}
+.legend span{display:inline-flex; align-items:center; gap:6px}
+.legend i{width:10px; height:10px; border-radius:3px; display:inline-block}
+.tip{position:absolute; pointer-events:none; background:var(--fg); color:var(--bg); font-size:12px; padding:7px 10px; border-radius:9px; white-space:nowrap; transform:translate(-50%, calc(-100% - 10px)); box-shadow:var(--shadow)}
+details.data{margin-top:10px; font-size:12.5px}
+details.data summary{cursor:pointer; color:var(--muted)}
+details.data table{margin-top:8px}
+
+/* lists */
+.tl{display:grid; gap:6px}
+.trow{display:grid; grid-template-columns:52px minmax(0,1fr) auto; gap:12px; align-items:center; padding:9px 12px; border-radius:12px; background:var(--surface-2); border:0; text-align:left; width:100%}
+.trow:hover{box-shadow:inset 0 0 0 1px var(--primary)}
+.trow .t{font:600 13px var(--f-mono); color:var(--primary)}
+.trow b{display:block; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.trow small{color:var(--muted); font-size:12px}
+.trow.past{opacity:.6}
+.trow.x b{text-decoration:line-through; color:var(--muted)}
+.now{display:flex; align-items:center; gap:8px; font:600 11.5px var(--f-mono); color:var(--accent)}
+.now::after{content:""; flex:1; height:2px; background:var(--accent); border-radius:2px}
+.pill{display:inline-flex; align-items:center; gap:5px; font-size:11.5px; font-weight:600; padding:2px 9px; border-radius:99px; white-space:nowrap}
+.pill::before{content:""; width:6px; height:6px; border-radius:50%; background:currentColor}
+.s-ok{background:var(--ok-soft); color:var(--ok)} .s-wait{background:var(--warn-soft); color:var(--warn)}
+.s-bad{background:var(--bad-soft); color:var(--bad)} .s-x{background:var(--surface-2); color:var(--muted)}
+.s-plan{background:var(--primary-soft); color:var(--primary)} .s-done{background:var(--surface-2); color:var(--fg)}
+.attn{display:grid; gap:8px}
+.attn > div{display:grid; grid-template-columns:auto minmax(0,1fr); gap:10px; align-items:start; padding:10px 12px; border-radius:12px; background:var(--surface-2); font-size:13px}
+.attn .ic{width:28px; height:28px; border-radius:9px; display:grid; place-items:center; font-size:14px}
+.attn small{display:block; color:var(--muted); font-size:12px}
+
+/* calendar */
+.cal-bar{display:flex; flex-wrap:wrap; gap:10px 16px; align-items:center; justify-content:space-between; margin-bottom:14px}
+.wnav{display:flex; align-items:center; gap:8px}
+.wnav button{width:34px; height:34px; border-radius:50%; border:1px solid var(--line); background:var(--surface); color:var(--primary); font-size:18px; line-height:1}
+.wnav .today{width:auto; border-radius:99px; padding:0 14px; font-size:13px; font-weight:600}
+.wnav b{font-weight:700; min-width:170px; text-align:center}
+.cal-scroll{overflow-x:auto}
+.cal{display:grid; grid-template-columns:52px repeat(6, minmax(120px,1fr)); min-width:780px}
+.cal .dh{padding:8px 8px 10px; font-size:12.5px; color:var(--muted); border-bottom:1px solid var(--line); text-align:center}
+.cal .dh b{display:block; font-size:16px; color:var(--fg)}
+.cal .dh.is-today b{color:var(--accent)}
+.cal .dh small{display:block; font-size:11px}
+.hours{position:relative; height:840px}
+.hours span{position:absolute; right:8px; transform:translateY(-50%); font:11px var(--f-mono); color:var(--muted)}
+.col{position:relative; height:840px; border-left:1px solid var(--line); background:repeating-linear-gradient(to bottom, var(--grid) 0 1px, transparent 1px 84px)}
+.col.is-today{background-color:var(--primary-soft)}
+.ev{position:absolute; left:4px; right:4px; border:0; border-radius:8px; padding:3px 7px; text-align:left; overflow:hidden; font-size:11.5px; line-height:1.3; box-shadow:0 0 0 2px var(--surface)}
+.ev b{display:block; font-weight:600; font-size:12px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.ev span{font-family:var(--f-mono); font-size:10.5px; opacity:.85}
+.ev.s-ok{background:var(--ok-soft); color:var(--ok)} .ev.s-wait{background:var(--warn-soft); color:var(--warn)}
+.ev.s-bad{background:var(--bad-soft); color:var(--bad)} .ev.s-plan{background:var(--primary-soft); color:var(--primary)}
+.ev.s-done{background:var(--surface-2); color:var(--fg)}
+.ev.s-x{background:repeating-linear-gradient(135deg, var(--surface-2) 0 6px, var(--surface) 6px 12px); color:var(--muted)}
+.ev.s-x b{text-decoration:line-through}
+.ev:hover{box-shadow:0 0 0 2px var(--primary)}
+.nowline{position:absolute; left:0; right:0; height:2px; background:var(--accent); z-index:2}
+.nowline::before{content:""; position:absolute; left:-4px; top:-3px; width:8px; height:8px; border-radius:50%; background:var(--accent)}
+
+/* clients */
+.tools{display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-bottom:14px}
+.search{flex:1 1 220px; min-width:0; border:1px solid var(--line); background:var(--surface-2); color:var(--fg); border-radius:12px; padding:10px 14px; font:inherit}
+.chips{display:flex; flex-wrap:wrap; gap:6px}
+.chip{border:1px solid var(--line); background:var(--surface); border-radius:99px; padding:6px 12px; font-size:12.5px; font-weight:600; color:var(--muted)}
+.chip[aria-pressed="true"]{background:var(--primary); border-color:var(--primary); color:var(--primary-fg)}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse; width:100%; font-size:13px}
+th{font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); text-align:left; padding:8px 10px; border-bottom:1px solid var(--line); white-space:nowrap}
+td{padding:10px; border-bottom:1px solid var(--line); vertical-align:middle; white-space:nowrap}
+td.r, th.r{text-align:right}
+tbody tr{cursor:pointer}
+tbody tr:hover td{background:var(--surface-2)}
+.av{display:inline-grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--primary-soft); color:var(--primary); font-weight:700; margin-right:10px; vertical-align:middle}
+.mono{font-family:var(--f-mono); font-size:12.5px}
+.count{font-size:12.5px; color:var(--muted); margin-left:auto}
+
+/* drawer */
+.scrim{position:fixed; inset:0; background:rgba(18,11,26,.45); z-index:20}
+.drawer{position:fixed; top:0; right:0; bottom:0; width:min(420px, 100%); background:var(--surface); z-index:21; box-shadow:-20px 0 40px -20px rgba(0,0,0,.4); display:flex; flex-direction:column;
+  padding:calc(env(safe-area-inset-top,0px) + 18px) max(20px, env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 18px) 20px; overflow:auto; gap:16px}
+.drawer .x{align-self:flex-end; border:0; background:var(--surface-2); width:34px; height:34px; border-radius:50%; font-size:16px}
+.drawer h3{font:800 22px/1.2 var(--f-body); margin:0}
+.facts{display:grid; grid-template-columns:1fr 1fr; gap:8px}
+.facts div{background:var(--surface-2); border-radius:12px; padding:10px 12px}
+.facts small{display:block; font-size:11.5px; color:var(--muted)}
+.facts b{font-size:17px; font-variant-numeric:tabular-nums}
+.hist{display:grid; gap:6px}
+.hist div{display:flex; justify-content:space-between; gap:10px; align-items:center; font-size:13px; padding:8px 0; border-bottom:1px solid var(--line)}
+.hist .mono{color:var(--muted)}
+.note{font-size:12.5px; color:var(--muted); background:var(--surface-2); border-radius:12px; padding:10px 12px}
+
+@media (max-width:1180px){ .kpis{grid-template-columns:repeat(2,minmax(0,1fr))} .grid2{grid-template-columns:minmax(0,1fr)} }
+@media (max-width:860px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .side{position:sticky; top:0; height:auto; z-index:10; flex-direction:row; align-items:center; flex-wrap:wrap; gap:10px 16px; padding:12px max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); border-right:0; border-bottom:1px solid var(--line)}
+  .brand small, .side-foot{display:none}
+  .nav{display:flex; overflow-x:auto; gap:4px; flex:1 1 100%}
+  .nav a{padding:8px 12px; white-space:nowrap}
+  .main{padding:20px max(16px, env(safe-area-inset-right,0px)) 40px max(16px, env(safe-area-inset-left,0px))}
+}
+@media (max-width:520px){ .kpis{grid-template-columns:minmax(0,1fr)} .kpi .v{font-size:26px} }
+@media (prefers-reduced-motion:no-preference){ .drawer{animation:slide .2s ease} @keyframes slide{from{transform:translateX(30px); opacity:0}} }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lgd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#502087"/><stop offset="1" stop-color="#FF0081"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#lgd)"/><path d="M31.5 17a9.5 9.5 0 1 0 0 14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M25 24h11" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".75"/></svg>
+      <div><b>Celf<span>flow</span></b><small>გიორგის ბარბერშოპი</small></div>
+    </div>
+    <nav class="nav" aria-label="განყოფილებები">
+      <a href="#dashboard" data-v="dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7.5" height="9" rx="2"/><rect x="13.5" y="3" width="7.5" height="5" rx="2"/><rect x="13.5" y="11" width="7.5" height="10" rx="2"/><rect x="3" y="15" width="7.5" height="6" rx="2"/></svg>დაშბორდი</a>
+      <a href="#calendar" data-v="calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>კალენდარი</a>
+      <a href="#clients" data-v="clients"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><circle cx="17" cy="9" r="2.6"/><path d="M16 14.6c2.6-.2 4.7 1.3 5.5 4.4"/></svg>კლიენტები</a>
+    </nav>
+    <div class="side-foot">
+      <div class="tg"><span class="d"></span><span>Telegram-ბოტი ჩართულია<br><span id="lastPhoto"></span></span></div>
+      <a href="index.html">← დემოზე დაბრუნება</a>
+    </div>
+  </aside>
+
+  <main class="main" id="main"></main>
+</div>
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" hidden aria-modal="true" role="dialog" aria-label="დეტალები"></aside>
+
+<script>
+/* ---------- sample data (deterministic, clearly example data) ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function rng(seed){ return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const R = rng(20261202);
+const pick = a => a[Math.floor(R() * a.length)];
+
+const BASE = new Date(2026, 10, 9);          // day 0 = Monday 9 Nov 2026
+const TODAY = 23, NOW_MIN = 14*60 + 20;        // Wednesday 2 Dec 2026, 14:20
+const START = 21;                              // Celfflow switched on: Monday 30 Nov
+const NOW = TODAY*1440 + NOW_MIN;
+const WD = ['ორშაბათი','სამშაბათი','ოთხშაბათი','ხუთშაბათი','პარასკევი','შაბათი','კვირა'];
+const WDS = ['ორშ','სამ','ოთხ','ხუთ','პარ','შაბ','კვი'];
+const MON = ['იან.','თებ.','მარ.','აპრ.','მაი.','ივნ.','ივლ.','აგვ.','სექ.','ოქტ.','ნოემ.','დეკ.'];
+const dateOf = d => new Date(BASE.getFullYear(), BASE.getMonth(), BASE.getDate() + d);
+const dl = d => { const x = dateOf(d); return `${x.getDate()} ${MON[x.getMonth()]}`; };
+const dlong = d => `${WD[d % 7]}, ${dl(d)}`;
+const hm = m => String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0');
+const gel = n => '₾' + Math.round(n).toLocaleString('en-US');
+
+const SVC = { cut:{n:'თმის შეჭრა', s:'შეჭრა', p:35, d:30}, beard:{n:'წვერის მოწესრიგება', s:'წვერი', p:20, d:20}, combo:{n:'შეჭრა + წვერი', s:'შეჭრა+წვერი', p:50, d:45} };
+const NAMES = ['ნიკა','გიგა','ბექა','თორნიკე','საბა','ირაკლი','ლუკა','დავითი','ლევანი','ლაშა','გიორგი მ.','სანდრო','ნოდარი','ზურა','ალექსი','მიშა','ვახო','ოთო','ტატო','გურამი','დათო','ილია','ანდრია','კოტე','რატი','შოთა','ბაჩო','ცოტნე','ნიკოლოზი','ერეკლე','ლექსო','მათე','ზაზა','თემო','პაატა','ჯაბა','გელა','ვანო'];
+const clients = NAMES.map((n, i) => ({ id:i, name:n, phone: i === 9 || i === 27 ? '' : `5${pick(['55','77','93','99','98','91','71','92'])} ${String(10 + Math.floor(R()*89))} ${String(10 + Math.floor(R()*89))} ${String(10 + Math.floor(R()*89))}`, optedOut: i === 22, weight: i < 8 ? 6 : i < 18 ? 3 : 1 }));
+const pool = clients.flatMap(c => Array(c.weight).fill(c));
+
+const bookings = [];
+for (let d = 0; d <= 27; d++){
+  if (d % 7 === 6) continue;                       // Sundays off
+  const fill = d <= TODAY + 1 ? 1 : d === TODAY + 2 ? .7 : d === TODAY + 3 ? .45 : .25;
+  let cur = 600 + (R() < .5 ? 0 : 30);
+  const used = new Set();
+  while (cur < 1170){
+    const svc = R() < .6 ? 'cut' : R() < .55 ? 'combo' : 'beard';
+    if (cur + SVC[svc].d > 1200) break;
+    let c = pick(pool); let guard = 0; while (used.has(c.id) && guard++ < 10) c = pick(pool);
+    if (R() < fill){ used.add(c.id); bookings.push({ id:bookings.length, c:c.id, day:d, min:cur, svc }); }
+    cur += SVC[svc].d + (R() < .35 ? 30 : R() < .3 ? 60 : 0);
+    cur = Math.ceil(cur / 30) * 30;
+  }
+}
+const startOf = b => b.day*1440 + b.min;
+bookings.forEach(b => {
+  const past = startOf(b) < NOW, c = clients[b.c];
+  b.source = b.day < START ? 'ძველი რვეული' : 'ფოტო';
+  if (b.day < START){ b.st = R() < .085 ? 'noshow' : 'done'; return; }
+  const remindable = c.phone && !c.optedOut;
+  const reminded = remindable && startOf(b) - 1440 <= NOW;
+  if (!reminded){ b.st = past ? (R() < .03 ? 'noshow' : 'done') : 'plan'; b.noRem = !remindable; return; }
+  const r = R();
+  if (r < .08){ b.st = 'cancel'; return; }
+  b.confirmed = r < .62;
+  if (past) b.st = !b.confirmed && R() < .12 ? 'noshow' : 'done';
+  else b.st = b.confirmed ? 'ok' : 'wait';
+});
+
+const STATUS = {
+  done:{l:'მოვიდა', c:'s-done'}, noshow:{l:'არ მოვიდა', c:'s-bad'}, cancel:{l:'გააუქმა წინასწარ', c:'s-x'},
+  ok:{l:'დაადასტურა', c:'s-ok'}, wait:{l:'არ უპასუხია', c:'s-wait'}, plan:{l:'დაგეგმილი', c:'s-plan'},
+};
+const weekOf = d => Math.floor(d / 7);
+const byDay = d => bookings.filter(b => b.day === d).sort((a, b) => a.min - b.min);
+const clientStats = c => {
+  const all = bookings.filter(b => b.c === c.id).sort((a, b) => startOf(a) - startOf(b));
+  const past = all.filter(b => startOf(b) < NOW);
+  const visits = past.filter(b => b.st === 'done');
+  return { all, visits: visits.length, spent: visits.reduce((a, b) => a + SVC[b.svc].p, 0), ns: past.filter(b => b.st === 'noshow').length,
+    last: visits[visits.length - 1], next: all.find(b => startOf(b) >= NOW && b.st !== 'cancel') };
+};
+
+/* ---------- routing ---------- */
+const VIEWS = { dashboard: viewDashboard, calendar: viewCalendar, clients: viewClients };
+let calWeek = weekOf(TODAY), filter = 'all', query = '';
+function route(){
+  const v = VIEWS[location.hash.slice(1)] ? location.hash.slice(1) : 'dashboard';
+  document.querySelectorAll('.nav a').forEach(a => { if (a.dataset.v === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  VIEWS[v]();
+  window.scrollTo(0, 0);
+}
+const head = (t, s) => `<div class="head"><div><h1>${t}</h1><p>${s}</p></div><div class="demo"><span class="badge">დემო</span>მონაცემები მაგალითია</div></div>`;
+
+/* ---------- dashboard ---------- */
+function viewDashboard(){
+  const wk = weekOf(TODAY);
+  const since = bookings.filter(b => b.day >= START && startOf(b) < NOW + 1440*7);
+  const saved = since.filter(b => b.st === 'cancel').reduce((a, b) => a + SVC[b.svc].p, 0);
+  const today = byDay(TODAY), todayAct = today.filter(b => b.st !== 'cancel');
+  const weeks = [0, 1, 2, 3].map(w => {
+    const bs = bookings.filter(b => weekOf(b.day) === w && startOf(b) < NOW);
+    const ns = bs.filter(b => b.st === 'noshow');
+    return { w, total: bs.length, ns: ns.length, lost: ns.reduce((a, b) => a + SVC[b.svc].p, 0), pre: w < weekOf(START) };
+  });
+  const before = weeks.filter(w => w.pre), avgBefore = before.reduce((a, w) => a + w.ns, 0) / before.length;
+  const rateBefore = before.reduce((a, w) => a + w.ns, 0) / before.reduce((a, w) => a + w.total, 0);
+  const thisW = weeks[3], rateNow = thisW.total ? thisW.ns / thisW.total : 0;
+  const reminded = bookings.filter(b => b.day >= START && (b.confirmed !== undefined || b.st === 'cancel'));
+  const answered = reminded.filter(b => b.confirmed || b.st === 'cancel').length;
+
+  let h = head(`გამარჯობა, გიორგი`, `${dlong(TODAY)} · ${hm(NOW_MIN)}. Celfflow ჩართულია ${TODAY - START + 1} დღეა.`);
+  h += `<div class="kpis">
+    <div class="card kpi hero"><div class="k">დაზოგილი Celfflow-ით</div><div class="v">${gel(saved)}</div><div class="n">${since.filter(b => b.st === 'cancel').length} ადგილი დროულად გათავისუფლდა</div></div>
+    <div class="card kpi"><div class="k">დღეს</div><div class="v">${todayAct.length} ვიზიტი</div><div class="n">გეგმა <b>${gel(todayAct.reduce((a, b) => a + SVC[b.svc].p, 0))}</b> · ${todayAct.filter(b => startOf(b) >= NOW).length} ჯერ წინაა</div></div>
+    <div class="card kpi"><div class="k">no-show ამ კვირაში</div><div class="v">${thisW.ns}</div><div class="n">ჯავშნების <b class="${rateNow < rateBefore ? 'up' : 'down'}">${Math.round(rateNow*100)}%</b>, ადრე ${Math.round(rateBefore*100)}% (${avgBefore.toFixed(1)} კვირაში)</div></div>
+    <div class="card kpi"><div class="k">ბმულზე პასუხი</div><div class="v">${reminded.length ? Math.round(100*answered/reminded.length) : 0}%</div><div class="n">${answered} პასუხი ${reminded.length} შეხსენებაზე</div></div>
+  </div>`;
+
+  h += `<div class="grid2"><div>
+    <section class="card"><div class="card-h"><div><h2>no-show კვირების მიხედვით</h2><p class="sub">რამდენი კლიენტი არ მოვიდა. მიმდინარე კვირა ${hm(NOW_MIN)}-მდე ითვლება.</p></div>
+      <div class="legend"><span><i style="background:var(--muted);opacity:.45"></i>Celfflow-მდე</span><span><i style="background:var(--primary)"></i>Celfflow-ით</span></div></div>
+      <div class="chart" id="nsChart">${nsChart(weeks)}</div>
+      <details class="data"><summary>ციფრებით</summary><table><thead><tr><th>კვირა</th><th class="r">ჯავშნები</th><th class="r">no-show</th><th class="r">დაკარგული</th></tr></thead><tbody>${weeks.map(w => `<tr><td>${dl(w.w*7)} – ${dl(w.w*7 + 5)}</td><td class="r num">${w.total}</td><td class="r num">${w.ns}</td><td class="r num">${gel(w.lost)}</td></tr>`).join('')}</tbody></table></details>
+    </section>
+    <section class="card"><div class="card-h"><div><h2>ყურადღება</h2><p class="sub">რას უნდა მიხედო</p></div></div><div class="attn">${attention()}</div></section>
+  </div><div>
+    <section class="card"><div class="card-h"><div><h2>დღის განრიგი</h2><p class="sub">${dlong(TODAY)}</p></div><a href="#calendar">კალენდარი →</a></div><div class="tl">${timeline(today)}</div></section>
+  </div></div>`;
+  $('#main').innerHTML = h;
+  wireChart(weeks); wireRows();
+}
+function nsChart(weeks){
+  const W = 560, H = 230, L = 34, B = 34, T = 22, max = Math.max(6, ...weeks.map(w => w.ns));
+  const step = (W - L) / weeks.length, bw = Math.min(64, step * .5), y = v => H - B - (v / max) * (H - B - T);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="no-show კვირების მიხედვით">`;
+  for (let v = 0; v <= max; v += 2) s += `<line class="gl" x1="${L}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 8}" y="${y(v) + 4}" text-anchor="end">${v}</text>`;
+  const mx = L + step * weekOf(START);
+  s += `<line class="mark" x1="${mx}" x2="${mx}" y1="${T - 12}" y2="${H - B}"/><text class="marklbl" x="${mx + 6}" y="${T - 2}">Celfflow ჩაირთო</text>`;
+  weeks.forEach((w, i) => {
+    const cx = L + step * i + step / 2, x = cx - bw / 2, top = y(w.ns), h = H - B - top;
+    const r = Math.min(4, h);
+    s += h > 0 ? `<path class="bar ${w.pre ? 'pre' : ''}" d="M${x},${H - B} V${top + r} Q${x},${top} ${x + r},${top} H${x + bw - r} Q${x + bw},${top} ${x + bw},${top + r} V${H - B} Z"/>` : '';
+    s += `<text class="val" x="${cx}" y="${top - 7}" text-anchor="middle">${w.ns}</text>`;
+    s += `<text x="${cx}" y="${H - B + 18}" text-anchor="middle">${dl(w.w*7)}${i === weeks.length - 1 ? ' (მიმდ.)' : ''}</text>`;
+    s += `<rect class="hit" data-i="${i}" x="${L + step * i}" y="${T}" width="${step}" height="${H - B - T}"/>`;
+  });
+  return s + `<line class="base" x1="${L}" x2="${W}" y1="${H - B}" y2="${H - B}"/></svg>`;
+}
+function wireChart(weeks){
+  const box = $('#nsChart'); let tip;
+  box.querySelectorAll('.hit').forEach(r => {
+    r.addEventListener('mouseenter', () => {
+      const w = weeks[+r.dataset.i], bb = r.getBoundingClientRect(), pb = box.getBoundingClientRect();
+      tip = document.createElement('div'); tip.className = 'tip';
+      tip.innerHTML = `<b>${dl(w.w*7)} – ${dl(w.w*7 + 5)}</b><br>${w.ns} no-show ${w.total} ჯავშნიდან · ${gel(w.lost)} დაკარგული`;
+      tip.style.left = (bb.left - pb.left + bb.width / 2) + 'px'; tip.style.top = (bb.top - pb.top + 10) + 'px'; box.appendChild(tip);
+    });
+    r.addEventListener('mouseleave', () => tip && tip.remove());
+  });
+}
+function timeline(list){
+  let h = '', nowShown = false;
+  list.forEach(b => {
+    if (!nowShown && startOf(b) >= NOW){ h += `<div class="now">${hm(NOW_MIN)} ახლა</div>`; nowShown = true; }
+    const c = clients[b.c], st = STATUS[b.st];
+    h += `<button class="trow ${startOf(b) < NOW ? 'past' : ''} ${b.st === 'cancel' ? 'x' : ''}" data-b="${b.id}"><span class="t">${hm(b.min)}</span><span><b>${esc(c.name)}</b><small>${SVC[b.svc].s} · ${gel(SVC[b.svc].p)}</small></span><span class="pill ${st.c}">${st.l}</span></button>`;
+  });
+  if (!nowShown) h += `<div class="now">${hm(NOW_MIN)} ახლა</div>`;
+  return h || '<p class="sub">დღეს ჯავშნები არ არის.</p>';
+}
+function attention(){
+  const items = [];
+  const tomorrow = byDay(TODAY + 1);
+  const wait = bookings.filter(b => b.st === 'wait');
+  if (wait.length) items.push(['⏳', 'var(--warn-soft)', `${wait.length} კლიენტს შეხსენებაზე ჯერ არ უპასუხია`, wait.slice(0, 4).map(b => `${clients[b.c].name} (${b.day === TODAY ? 'დღეს' : 'ხვალ'} ${hm(b.min)})`).join(', ')]);
+  const noPhone = bookings.filter(b => b.noRem && startOf(b) >= NOW && !clients[b.c].optedOut);
+  if (noPhone.length) items.push(['📵', 'var(--bad-soft)', `${noPhone.length} ჯავშანი ნომრის გარეშე, შეხსენება ვერ წავა`, [...new Set(noPhone.map(b => clients[b.c].name))].join(', ') + '. ნომერი Telegram-ში მიწერე ბოტს.']);
+  const lapsed = clients.filter(c => { const s = clientStats(c); return s.visits >= 3 && s.last && TODAY - s.last.day > 14 && !s.next; });
+  if (lapsed.length) items.push(['🔁', 'var(--primary-soft)', `${lapsed.length} მუდმივი კლიენტი 2 კვირაზე მეტია არ მოსულა`, lapsed.slice(0, 4).map(c => c.name).join(', ')]);
+  items.push(['📅', 'var(--ok-soft)', `ხვალ ${tomorrow.filter(b => b.st !== 'cancel').length} ვიზიტია`, `${tomorrow.filter(b => b.st === 'ok').length} უკვე დაადასტურა`]);
+  return items.map(([i, bg, t, s]) => `<div><span class="ic" style="background:${bg}">${i}</span><span><b>${t}</b><small>${esc(s)}</small></span></div>`).join('');
+}
+
+/* ---------- calendar ---------- */
+function viewCalendar(){
+  const w0 = calWeek * 7;
+  let h = head('კალენდარი', 'ჯავშნები ბოტში გაგზავნილი ფოტოებიდან და ტექსტური შეტყობინებებიდან.');
+  h += `<section class="card"><div class="cal-bar"><div class="wnav"><button id="wPrev" aria-label="წინა კვირა" ${calWeek <= 0 ? 'disabled' : ''}>‹</button><b>${dl(w0)} – ${dl(w0 + 5)}</b><button id="wNext" aria-label="შემდეგი კვირა" ${calWeek >= 3 + 1 ? 'disabled' : ''}>›</button><button class="today" id="wToday">დღეს</button></div>
+    <div class="legend">${['ok','wait','plan','done','noshow','cancel'].map(k => `<span><i class="${STATUS[k].c}" style="background:${k === 'ok' ? 'var(--ok)' : k === 'wait' ? 'var(--warn)' : k === 'plan' ? 'var(--primary)' : k === 'noshow' ? 'var(--bad)' : 'var(--muted)'}"></i>${STATUS[k].l}</span>`).join('')}</div></div>
+    <div class="cal-scroll"><div class="cal"><div></div>`;
+  for (let i = 0; i < 6; i++){ const d = w0 + i, n = byDay(d).filter(b => b.st !== 'cancel').length; h += `<div class="dh ${d === TODAY ? 'is-today' : ''}">${WDS[i]}<b>${dateOf(d).getDate()}</b><small>${n} ვიზიტი</small></div>`; }
+  h += `<div class="hours">${Array.from({length:11}, (_, i) => `<span style="top:${i*84}px">${hm(600 + i*60)}</span>`).join('')}</div>`;
+  for (let i = 0; i < 6; i++){
+    const d = w0 + i;
+    h += `<div class="col ${d === TODAY ? 'is-today' : ''}">` + byDay(d).map(b => { const c = clients[b.c], sv = SVC[b.svc];
+      return `<button class="ev ${STATUS[b.st].c}" data-b="${b.id}" style="top:${(b.min - 600) * 1.4}px;height:${sv.d * 1.4 - 2}px" title="${hm(b.min)} ${esc(c.name)} · ${sv.s} · ${STATUS[b.st].l}"><b>${esc(c.name)}</b>${sv.d >= 30 ? `<span>${hm(b.min)} · ${sv.s}</span>` : ''}</button>`; }).join('') +
+      (d === TODAY ? `<div class="nowline" style="top:${(NOW_MIN - 600) * 1.4}px"></div>` : '') + '</div>';
+  }
+  h += `</div></div><p class="sub" style="margin-top:12px">${calWeek === weekOf(TODAY) + 1 ? 'შემდეგი კვირის ჯავშნები ჯერ ნაწილობრივია: ისინი ჩნდება, როცა ბარბერი რვეულის გვერდების ფოტოს გამოაგზავნის.' : 'დააჭირე ჯავშანს დეტალების სანახავად.'}</p></section>`;
+  $('#main').innerHTML = h;
+  $('#wPrev').onclick = () => { calWeek--; viewCalendar(); };
+  $('#wNext').onclick = () => { calWeek++; viewCalendar(); };
+  $('#wToday').onclick = () => { calWeek = weekOf(TODAY); viewCalendar(); };
+  wireRows();
+}
+
+/* ---------- clients ---------- */
+const FILTERS = [['all','ყველა'],['loyal','მუდმივი'],['lapsed','დიდი ხანია არ მოსულა'],['nophone','ნომრის გარეშე'],['risk','no-show-ით'],['optout','SMS გამორთული']];
+function viewClients(){
+  let h = head('კლიენტები', 'ბაზა ავტომატურად აეწყო რვეულის ფოტოებიდან. ხელით შევსება არ დაგჭირვებია.');
+  h += `<section class="card"><div class="tools"><input class="search" id="q" type="search" placeholder="ძებნა სახელით ან ნომრით…" aria-label="კლიენტის ძებნა" value="${esc(query)}">
+    <div class="chips">${FILTERS.map(([k, l]) => `<button class="chip" data-f="${k}" aria-pressed="${k === filter}">${l}</button>`).join('')}</div></div>
+    <div class="tbl"><table><thead><tr><th>კლიენტი</th><th>ტელეფონი</th><th class="r">ვიზიტები</th><th class="r">დახარჯა</th><th class="r">no-show</th><th>ბოლო ვიზიტი</th><th>შემდეგი</th><th>SMS</th></tr></thead><tbody id="rows"></tbody></table></div>
+    <p class="count" id="cnt"></p></section>`;
+  $('#main').innerHTML = h;
+  $('#q').oninput = e => { query = e.target.value; fillClients(); };
+  document.querySelectorAll('.chip').forEach(b => b.onclick = () => { filter = b.dataset.f; document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', String(x === b))); fillClients(); });
+  fillClients();
+}
+function fillClients(){
+  const q = query.trim().toLowerCase().replace(/\s/g, '');
+  const list = clients.map(c => ({c, s: clientStats(c)})).filter(({c, s}) => {
+    if (q && !(c.name.toLowerCase().includes(q) || c.phone.replace(/\s/g, '').includes(q))) return false;
+    if (filter === 'loyal') return s.visits >= 4;
+    if (filter === 'lapsed') return s.visits >= 3 && s.last && TODAY - s.last.day > 14 && !s.next;
+    if (filter === 'nophone') return !c.phone;
+    if (filter === 'risk') return s.ns > 0;
+    if (filter === 'optout') return c.optedOut;
+    return true;
+  }).sort((a, b) => b.s.visits - a.s.visits || a.c.name.localeCompare(b.c.name, 'ka'));
+  $('#rows').innerHTML = list.map(({c, s}) => `<tr data-c="${c.id}" tabindex="0"><td><span class="av">${esc(c.name[0])}</span><b>${esc(c.name)}</b></td><td class="mono">${c.phone || '<span class="pill s-bad">აკლია</span>'}</td>
+    <td class="r num">${s.visits}</td><td class="r num">${gel(s.spent)}</td><td class="r num">${s.ns || '—'}</td><td>${s.last ? dl(s.last.day) : '—'}</td><td>${s.next ? `${dl(s.next.day)} ${hm(s.next.min)}` : '—'}</td>
+    <td>${c.optedOut ? '<span class="pill s-x">გამორთული</span>' : c.phone ? '<span class="pill s-ok">აქტიური</span>' : '<span class="pill s-x">—</span>'}</td></tr>`).join('') || '<tr><td colspan="8" class="sub">ვერაფერი მოიძებნა.</td></tr>';
+  $('#cnt').textContent = `${list.length} კლიენტი ${clients.length}-დან`;
+  document.querySelectorAll('#rows tr[data-c]').forEach(tr => { tr.onclick = () => openClient(+tr.dataset.c); tr.onkeydown = e => { if (e.key === 'Enter') openClient(+tr.dataset.c); }; });
+}
+
+/* ---------- drawer ---------- */
+function openDrawer(html){ $('#drawer').innerHTML = `<button class="x" id="dx" aria-label="დახურვა">✕</button>` + html; $('#drawer').hidden = false; $('#scrim').hidden = false; $('#dx').onclick = closeDrawer; $('#dx').focus(); }
+function closeDrawer(){ $('#drawer').hidden = true; $('#scrim').hidden = true; }
+$('#scrim').onclick = closeDrawer;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDrawer(); });
+function wireRows(){ document.querySelectorAll('[data-b]').forEach(b => b.onclick = () => openBooking(+b.dataset.b)); }
+function openBooking(id){
+  const b = bookings[id], c = clients[b.c], sv = SVC[b.svc], st = STATUS[b.st];
+  const sms = b.day < START ? 'Celfflow-მდე, შეხსენება არ იგზავნებოდა' : b.noRem ? (c.optedOut ? 'კლიენტმა SMS გამორთო' : 'ნომერი არ არის, შეხსენება ვერ წავა') : startOf(b) - 1440 > NOW ? `შეხსენება წავა ${dl(b.day - 1)} ${hm(b.min)}-ზე` : `გაიგზავნა ${dl(b.day - 1)} ${hm(b.min)}-ზე`;
+  openDrawer(`<div><span class="pill ${st.c}">${st.l}</span></div><h3>${esc(c.name)}</h3>
+    <div class="facts"><div><small>თარიღი</small><b>${dlong(b.day)}</b></div><div><small>დრო</small><b>${hm(b.min)}–${hm(b.min + sv.d)}</b></div><div><small>სერვისი</small><b>${sv.n}</b></div><div><small>ფასი</small><b>${gel(sv.p)}</b></div></div>
+    <div class="note">📤 ${sms}<br>📷 წყარო: ${b.source}</div>
+    <button class="chip" id="toClient" style="justify-self:start">კლიენტის ბარათი →</button>`);
+  $('#toClient').onclick = () => openClient(c.id);
+}
+function openClient(id){
+  const c = clients[id], s = clientStats(c);
+  openDrawer(`<h3>${esc(c.name)}</h3><div class="mono">${c.phone || 'ნომერი არ არის'}</div>
+    <div class="facts"><div><small>ვიზიტები</small><b>${s.visits}</b></div><div><small>დახარჯა</small><b>${gel(s.spent)}</b></div><div><small>no-show</small><b>${s.ns}</b></div><div><small>შემდეგი ვიზიტი</small><b>${s.next ? `${dl(s.next.day)} ${hm(s.next.min)}` : '—'}</b></div></div>
+    ${c.optedOut ? '<div class="note">კლიენტმა SMS-შეხსენებები ბმულიდან გამორთო.</div>' : !c.phone ? '<div class="note">ნომერი არ არის. Telegram-ში მიწერე ბოტს, მაგ.: „' + esc(c.name) + ' 595 12 34 56“.</div>' : ''}
+    <div><h2 style="font-size:14px;margin:0 0 6px">ისტორია</h2><div class="hist">${s.all.slice().reverse().map(b => `<div><span><span class="mono">${dl(b.day)} ${hm(b.min)}</span> · ${SVC[b.svc].s}</span><span class="pill ${STATUS[b.st].c}">${STATUS[b.st].l}</span></div>`).join('')}</div></div>`);
+}
+
+$('#lastPhoto').textContent = `ბოლო ფოტო: გუშინ 19:42`;
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>

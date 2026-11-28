@@ -1,0 +1,1021 @@
+<!doctype html>
+<html lang="ka">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Celfflow დემო</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Noto+Sans+Georgian:wght@400;500;600;700;800&family=Noto+Serif+Georgian:wght@600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: brand header, a "simulation" card (clock, time jumps, step tracker), then two device mockups and the back-office panel. */
+:root{
+  --bg:#F6F3F8; --surface:#FFFFFF; --surface-2:#F2EDF5; --line:#E4DCEA; --fg:#1A1026; --muted:#6E6579;
+  --primary:#502087; --primary-soft:#EFE7F7; --primary-fg:#FFFFFF;
+  --accent:#FF0081; --accent-soft:#FFE4F1;
+  --bezel:#1A1026; --chat-bg:#EEE8F3; --me:#E5D8F5; --bot:#FFFFFF; --sms-in:#ECE8F0;
+  --paper:#FBF6E4; --paper-line:#C4D3EC; --paper-margin:#E39C9C; --ink:#1D3A9C;
+  --ok:#0E7C66; --ok-soft:#DCF2EC; --warn:#9A6A12; --warn-soft:#FFF2D4; --bad:#D02A24; --bad-soft:#FFE4E2;
+  --shadow:0 1px 2px rgba(26,16,38,.06), 0 12px 32px -18px rgba(80,32,135,.35);
+  --f-body:"Noto Sans Georgian", Sylfaen, "Segoe UI", system-ui, sans-serif;
+  --f-hand:"Caveat", "Noto Serif Georgian", Sylfaen, cursive;
+  --f-mono:"JetBrains Mono", Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#120B1A; --surface:#1C1426; --surface-2:#261C32; --line:#382E45; --fg:#F3EEF7; --muted:#A99FB5;
+  --primary:#B48BE6; --primary-soft:#33244A; --primary-fg:#1A1026;
+  --accent:#FF4FA3; --accent-soft:#46182F;
+  --bezel:#000000; --chat-bg:#150E1E; --me:#3B2959; --bot:#251C31; --sms-in:#2A2236;
+  --paper:#E8E1C9; --paper-line:#AFC0DD; --paper-margin:#D08888; --ink:#1D3A9C;
+  --ok:#4FD1AE; --ok-soft:#10372D; --warn:#FFC83D; --warn-soft:#3A2D10; --bad:#FF6B66; --bad-soft:#45191A;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 16px 36px -20px rgba(0,0,0,.8);
+  color-scheme: dark; } }
+:root[data-theme="dark"]{
+  --bg:#120B1A; --surface:#1C1426; --surface-2:#261C32; --line:#382E45; --fg:#F3EEF7; --muted:#A99FB5;
+  --primary:#B48BE6; --primary-soft:#33244A; --primary-fg:#1A1026;
+  --accent:#FF4FA3; --accent-soft:#46182F;
+  --bezel:#000000; --chat-bg:#150E1E; --me:#3B2959; --bot:#251C31; --sms-in:#2A2236;
+  --paper:#E8E1C9; --paper-line:#AFC0DD; --paper-margin:#D08888; --ink:#1D3A9C;
+  --ok:#4FD1AE; --ok-soft:#10372D; --warn:#FFC83D; --warn-soft:#3A2D10; --bad:#FF6B66; --bad-soft:#45191A;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 16px 36px -20px rgba(0,0,0,.8);
+  color-scheme: dark; }
+
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg); color:var(--fg); font:14px/1.5 var(--f-body);
+  padding-left:max(16px, env(safe-area-inset-left,0px)); padding-right:max(16px, env(safe-area-inset-right,0px)); padding-block:24px 48px}
+.wrap{max-width:1340px; margin:0 auto; display:grid; gap:18px}
+button{font:inherit; color:inherit; cursor:pointer}
+button:focus-visible, input:focus-visible, select:focus-visible, a:focus-visible{outline:2px solid var(--accent); outline-offset:2px}
+button:disabled{opacity:.4; cursor:not-allowed}
+
+/* header */
+.top{display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px 24px}
+.brand{display:flex; align-items:center; gap:14px}
+.logo{width:48px; height:48px; flex:none; border-radius:14px; box-shadow:0 8px 20px -8px rgba(255,0,129,.55)}
+.brand h1{font:800 30px/1 var(--f-body); margin:0; letter-spacing:-.02em}
+.brand h1 span{color:var(--accent)}
+.brand .tag{margin:4px 0 0; color:var(--muted); font-size:14.5px}
+.demo-note{font-size:12.5px; color:var(--muted); max-width:46ch; margin:0; display:flex; gap:10px; align-items:flex-start}
+.site-link{margin-left:auto; display:inline-flex; align-items:center; gap:8px; padding:10px 16px; border-radius:12px; background:var(--primary); color:var(--primary-fg); font-weight:700; font-size:13.5px; text-decoration:none; box-shadow:var(--shadow)}
+.site-link:hover{filter:brightness(1.08)}
+.badge{flex:none; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; padding:3px 9px; border-radius:99px; background:var(--accent); color:#fff}
+
+/* simulation card */
+.bar{background:var(--surface); border:1px solid var(--line); border-radius:20px; padding:16px 18px; display:grid; gap:14px; box-shadow:var(--shadow)}
+.bar-head{display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center}
+.clock{display:flex; align-items:center; gap:10px; margin-right:6px}
+.clock .ic{width:38px; height:38px; border-radius:12px; display:grid; place-items:center; background:var(--primary-soft); color:var(--primary)}
+.clock .ic svg{width:20px; height:20px}
+.clock .k{font-size:11px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); line-height:1.2}
+.clock .v{font-weight:700; font-size:15px; font-variant-numeric:tabular-nums; line-height:1.3}
+.tbtns{display:flex; flex-wrap:wrap; gap:8px}
+.tbtn{border:1px solid var(--line); background:var(--surface-2); padding:8px 13px; border-radius:11px; font-size:13px; font-weight:500; display:flex; gap:7px; align-items:center; transition:border-color .15s, background .15s}
+.tbtn:hover:not(:disabled){border-color:var(--primary); background:var(--primary-soft)}
+.tbtn b{font-family:var(--f-mono); font-weight:600; color:var(--primary)}
+.tbtn.next{border-color:var(--accent); background:var(--accent-soft)}
+.tbtn.next b{color:var(--accent)}
+.tbtn.ghost{background:transparent; margin-left:auto}
+.steps-wrap{overflow-x:auto; margin:0 -4px; padding:2px 4px}
+.steps{list-style:none; margin:0; padding:0; display:flex; gap:6px; min-width:max-content}
+.steps li{display:flex; align-items:center; gap:8px; padding:6px 12px 6px 6px; border-radius:99px; background:var(--surface-2); color:var(--muted); font-size:12.5px; font-weight:500; white-space:nowrap}
+.steps .n{width:22px; height:22px; border-radius:50%; display:grid; place-items:center; font:600 11px var(--f-mono); background:var(--surface); border:1px solid var(--line)}
+.steps li.done{color:var(--ok); background:var(--ok-soft)}
+.steps li.done .n{background:var(--ok); border-color:var(--ok); color:var(--surface)}
+.steps li.cur{color:var(--fg); background:var(--accent-soft); box-shadow:inset 0 0 0 1px var(--accent)}
+.steps li.cur .n{background:var(--accent); border-color:var(--accent); color:#fff}
+.hint{font-size:14px; line-height:1.55; padding:2px 2px 0}
+.hint strong{color:var(--accent); font-weight:600}
+
+/* stage */
+.stage{display:grid; grid-template-columns:minmax(300px,360px) minmax(280px,330px) minmax(0,1fr); gap:22px; align-items:start}
+@media (max-width:1160px){ .stage{grid-template-columns:minmax(0,1fr) minmax(0,1fr)} .panel{grid-column:1 / -1} }
+@media (max-width:700px){ .stage{grid-template-columns:minmax(0,1fr)} }
+.col-label{display:flex; align-items:center; gap:8px; font-size:11.5px; font-weight:700; letter-spacing:.07em; text-transform:uppercase; color:var(--muted); margin:0 0 10px 6px}
+.col-label .dot{width:8px; height:8px; border-radius:50%; background:var(--primary)}
+.col-label .dot.c{background:var(--ok)}
+
+/* devices */
+.phone{background:var(--chat-bg); border:10px solid var(--bezel); border-radius:44px; height:680px; display:flex; flex-direction:column; overflow:hidden; box-shadow:var(--shadow); position:relative; max-width:380px; margin-inline:auto; width:100%}
+.statusbar{display:flex; justify-content:space-between; align-items:center; padding:8px 22px 4px; font:600 12.5px var(--f-body); background:var(--surface); font-variant-numeric:tabular-nums; position:relative}
+.statusbar::after{content:""; position:absolute; left:50%; top:6px; transform:translateX(-50%); width:84px; height:20px; border-radius:12px; background:var(--bezel)}
+.statusbar svg{height:11px; width:auto; margin-left:5px}
+.ph-head{display:flex; align-items:center; gap:10px; padding:8px 14px 10px; border-bottom:1px solid var(--line); background:var(--surface)}
+.avatar{width:38px; height:38px; border-radius:50%; display:grid; place-items:center; font:700 15px var(--f-body); flex:none; overflow:hidden; color:#fff; background:var(--ok)}
+.avatar svg{width:100%; height:100%}
+.ph-head .t{font-weight:700; line-height:1.2}
+.ph-head .s{font-size:12px; color:var(--muted)}
+.ph-head .s.on{color:var(--primary)}
+.msgs{flex:1; overflow-y:auto; padding:14px 12px; display:flex; flex-direction:column; gap:8px}
+.msg{max-width:86%; padding:8px 12px 6px; border-radius:16px; font-size:13.5px; line-height:1.5; overflow-wrap:anywhere; box-shadow:0 1px 1px rgba(26,16,38,.06)}
+.msg .tm{display:block; text-align:right; font-size:10.5px; color:var(--muted); margin-top:2px; font-variant-numeric:tabular-nums}
+.msg.bot{align-self:flex-start; background:var(--bot); border-bottom-left-radius:5px}
+.msg.me{align-self:flex-end; background:var(--me); border-bottom-right-radius:5px}
+.msg.sys{align-self:center; background:var(--surface); color:var(--muted); font-size:11.5px; padding:3px 10px; border-radius:99px; box-shadow:none}
+.msg ol{margin:6px 0; padding-left:20px} .msg li{margin:2px 0}
+.msg .flag{color:var(--warn); font-weight:700}
+.msg .miss{color:var(--bad); font-weight:600}
+.msg i{color:var(--muted); font-style:normal; font-size:12px}
+.msg.photo{padding:4px}
+.thumb{width:200px; height:150px; overflow:hidden; border-radius:12px; position:relative; background:var(--paper)}
+.thumb > .page{transform:scale(.5) rotate(-1.5deg); transform-origin:0 0; position:absolute; top:4px; left:4px; width:440px; max-width:none}
+.typing{align-self:flex-start; background:var(--bot); border-radius:16px; padding:10px 13px; display:flex; gap:4px}
+.typing span{width:6px; height:6px; border-radius:50%; background:var(--primary); animation:blink 1s infinite}
+.typing span:nth-child(2){animation-delay:.15s} .typing span:nth-child(3){animation-delay:.3s}
+@keyframes blink{0%,100%{opacity:.2} 50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){ .typing span{animation:none} }
+.chips{display:flex; flex-wrap:wrap; gap:6px; padding:8px 10px 0; background:var(--surface)}
+.chips:empty{display:none}
+.chip{border:1px solid var(--primary); color:var(--primary); background:var(--surface); border-radius:99px; padding:5px 12px; font-size:12.5px; font-weight:500}
+.chip:hover{background:var(--primary-soft)}
+.composer{display:flex; gap:6px; padding:10px 10px 14px; background:var(--surface); align-items:center}
+.composer input{flex:1; min-width:0; border:1px solid var(--line); background:var(--surface-2); color:var(--fg); border-radius:99px; padding:10px 14px; font:inherit; font-size:13.5px}
+.icon-btn{width:40px; height:40px; border-radius:50%; border:1px solid var(--line); background:var(--surface-2); display:grid; place-items:center; flex:none; color:var(--primary)}
+.icon-btn.send{background:var(--primary); border-color:var(--primary); color:var(--primary-fg)}
+.icon-btn svg{width:18px; height:18px}
+.ph-sms .msg.bot{background:var(--sms-in)}
+.noreply{padding:12px 16px 16px; font-size:12px; color:var(--muted); background:var(--surface); border-top:1px solid var(--line); text-align:center}
+.smslink{color:var(--primary); font-weight:700; text-decoration:underline; cursor:pointer}
+.empty{margin:auto; text-align:center; color:var(--muted); font-size:13px; max-width:30ch; line-height:1.6}
+.empty .logo{width:56px; height:56px; margin:0 auto 10px; display:block}
+select.client-pick{border:1px solid var(--line); background:var(--surface-2); color:var(--fg); border-radius:8px; padding:3px 6px; font:inherit; font-size:12.5px; max-width:100%}
+.bpage{position:absolute; inset:0; background:var(--surface); display:flex; flex-direction:column; z-index:2}
+.bp-bar{display:flex; align-items:center; gap:8px; padding:30px 14px 10px; background:var(--surface-2); border-bottom:1px solid var(--line); font:12.5px var(--f-mono); color:var(--muted)}
+.bp-bar span{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.bp-bar button{border:0; background:transparent; font-size:16px; padding:2px 6px}
+.bp-body{padding:24px 20px; display:grid; gap:14px; align-content:start; overflow:auto}
+.bp-biz{font:700 12px var(--f-body); letter-spacing:.07em; text-transform:uppercase; color:var(--accent)}
+.bp-body h4{font:800 21px/1.3 var(--f-body); margin:0}
+.bp-card{background:var(--primary-soft); border-radius:16px; padding:16px; line-height:1.6}
+.bp-card b{font-size:26px; font-variant-numeric:tabular-nums; color:var(--primary)}
+.bp-btn{border:0; border-radius:14px; padding:14px; font-weight:700; font-size:15px; width:100%}
+.bp-yes{background:var(--primary); color:var(--primary-fg)} .bp-no{background:var(--surface-2); color:var(--bad); box-shadow:inset 0 0 0 1px var(--line)}
+.bp-state{padding:12px 14px; border-radius:12px; font-weight:700}
+.bp-stop{border:0; background:transparent; color:var(--muted); text-decoration:underline; font-size:12.5px; justify-self:center}
+.bp-note{font-size:12px; color:var(--muted); text-align:center}
+#dash .bp-bar{font:600 13.5px var(--f-body); color:var(--fg)}
+.cntb{position:absolute; right:8px; bottom:8px; background:rgba(26,16,38,.78); color:#fff; font-size:11px; font-weight:600; padding:2px 8px; border-radius:99px}
+.seg{display:flex; gap:4px; padding:10px 12px; background:var(--surface); border-bottom:1px solid var(--line); overflow-x:auto}
+.seg-b{border:0; background:var(--surface-2); border-radius:99px; padding:6px 11px; font-size:12.5px; font-weight:600; color:var(--muted); white-space:nowrap}
+.seg-b[aria-pressed="true"]{background:var(--primary); color:var(--primary-fg)}
+.dash-body{padding:14px 12px 20px; overflow:auto; display:grid; gap:8px; align-content:start; flex:1; background:var(--surface)}
+.dash-body .stats{grid-template-columns:1fr 1fr; margin-bottom:4px}
+.dnav{display:flex; align-items:center; justify-content:space-between; gap:8px}
+.dnav button{width:32px; height:32px; border-radius:50%; border:1px solid var(--line); background:var(--surface-2); font-size:18px; line-height:1; color:var(--primary)}
+.dsum{font-size:12px; color:var(--muted)}
+.drow{display:grid; grid-template-columns:44px minmax(0,1fr) auto; gap:10px; align-items:center; padding:10px 12px; border-radius:12px; background:var(--surface-2)}
+.drow .dt{font:600 12.5px var(--f-mono); color:var(--primary)}
+.drow .dm{min-width:0}
+.drow .dm b{display:block; font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap}
+.drow small{color:var(--muted); font-size:11.5px}
+.drow.gap{background:transparent; border:1.5px dashed var(--line); color:var(--muted); grid-template-columns:44px 1fr; padding-block:7px}
+.drow.gap .dt{color:var(--muted)}
+.drow.x .dm b{text-decoration:line-through; color:var(--muted)}
+.wrow{display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px; align-items:center; text-align:left; border:0; padding:10px 12px; border-radius:12px; background:var(--surface-2); width:100%}
+.wrow:hover{box-shadow:inset 0 0 0 1px var(--primary)}
+.wrow small{color:var(--muted)}
+.wsum{font-weight:700; color:var(--primary); font-variant-numeric:tabular-nums}
+.ins{font-size:13px; padding:10px 12px; background:var(--primary-soft); border-radius:12px}
+
+/* panel */
+.panel{background:var(--surface); border:1px solid var(--line); border-radius:20px; min-width:0; display:flex; flex-direction:column; min-height:700px; box-shadow:var(--shadow); margin-top:28px}
+.tabs{display:flex; flex-wrap:wrap; gap:4px; padding:8px; border-bottom:1px solid var(--line)}
+.tab{border:0; background:transparent; padding:8px 13px; border-radius:10px; font-size:13px; font-weight:600; color:var(--muted)}
+.tab:hover{color:var(--fg)}
+.tab[aria-selected="true"]{background:var(--primary); color:var(--primary-fg)}
+.tab .cnt{display:inline-block; min-width:18px; padding:0 5px; margin-left:4px; border-radius:99px; background:var(--accent); color:#fff; font-size:11px; text-align:center}
+.tabp{padding:18px; overflow:auto; min-width:0}
+.tabp h3{font:800 17px/1.3 var(--f-body); margin:0 0 4px}
+.tabp .sub{color:var(--muted); font-size:12.5px; margin:0 0 14px}
+
+/* paper */
+.page{background:var(--paper); border-radius:4px; padding:18px 18px 22px 58px; position:relative; color:var(--ink); font-family:var(--f-hand);
+  background-image:repeating-linear-gradient(to bottom, transparent 0 33px, var(--paper-line) 33px 34px); background-position:0 52px;
+  box-shadow:0 1px 2px rgba(0,0,0,.12), 0 14px 28px -16px rgba(0,0,0,.4); width:440px; max-width:100%; overflow:hidden; transform:rotate(-.6deg)}
+.page::before{content:""; position:absolute; left:44px; top:0; bottom:0; width:2px; background:var(--paper-margin)}
+.page .ph{font-size:27px; font-weight:700; height:40px; transform:rotate(-1deg)}
+.page .row{display:grid; grid-template-columns:60px minmax(0,1fr) 78px 118px; white-space:nowrap; align-items:end; height:34px; font-size:22px; line-height:1}
+.page .row:nth-child(odd){transform:rotate(.6deg)} .page .row:nth-child(even){transform:rotate(-.5deg)}
+.page .strike{position:relative; display:inline-block}
+.page .over{position:absolute; left:-4px; top:-12px; font-size:20px; transform:rotate(-8deg); color:#14307f}
+.page .scrib{text-decoration:line-through; text-decoration-thickness:2px; opacity:.85}
+.page .svc{font-size:19px}
+.page .tel{font-size:19px; letter-spacing:.02em}
+.paper-wrap{display:flex; flex-wrap:wrap; gap:24px; align-items:flex-start}
+.paper-side{flex:1 1 220px; min-width:0; font-size:13px; color:var(--muted)}
+.paper-side ul{padding-left:18px; margin:6px 0 12px}
+.paper-side li{margin:4px 0}
+
+/* tables */
+.stats{display:grid; grid-template-columns:repeat(auto-fit,minmax(110px,1fr)); gap:8px; margin-bottom:18px}
+.stat{background:var(--surface-2); border-radius:14px; padding:12px 14px}
+.stat .k{font-size:11.5px; color:var(--muted)}
+.stat .v{font:800 24px/1.2 var(--f-body); font-variant-numeric:tabular-nums}
+.stat.money{background:var(--accent-soft)}
+.stat.money .v{color:var(--accent)}
+.tbl-wrap{overflow-x:auto}
+table{border-collapse:collapse; width:100%; font-size:13px}
+th{font-size:11px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--muted); text-align:left; padding:6px 8px; border-bottom:1px solid var(--line)}
+td{padding:8px; border-bottom:1px solid var(--line); vertical-align:middle}
+td.num{font-variant-numeric:tabular-nums; font-family:var(--f-mono); font-size:12.5px; white-space:nowrap}
+.day-h{font:700 14px var(--f-body); margin:18px 0 6px}
+.pill{display:inline-block; font-size:11.5px; font-weight:600; padding:2px 9px; border-radius:99px; white-space:nowrap}
+.p-ok{background:var(--ok-soft); color:var(--ok)} .p-warn{background:var(--warn-soft); color:var(--warn)}
+.p-bad{background:var(--bad-soft); color:var(--bad)} .p-n{background:var(--surface-2); color:var(--muted)} .p-acc{background:var(--primary-soft); color:var(--primary)}
+.src{font-size:11px; color:var(--muted)}
+
+/* operator */
+.settings{display:grid; gap:10px; margin-bottom:20px}
+.set{display:flex; gap:10px; align-items:flex-start; background:var(--surface-2); padding:12px 14px; border-radius:14px}
+.set input[type=checkbox], .set input[type=radio]{margin-top:4px; accent-color:var(--primary)}
+.set .d{font-size:12.5px; color:var(--muted)}
+.radios{display:flex; flex-wrap:wrap; gap:12px; margin-top:6px}
+.review{display:grid; grid-template-columns:minmax(0,220px) minmax(0,1fr); gap:16px; align-items:start}
+@media (max-width:620px){ .review{grid-template-columns:minmax(0,1fr)} }
+.review input, .review select{width:100%; min-width:70px; border:1px solid var(--line); background:var(--surface); color:var(--fg); border-radius:8px; padding:6px 7px; font:inherit; font-size:12.5px}
+.review input.low{border-color:var(--warn); background:var(--warn-soft)}
+.btn{border:0; background:var(--primary); color:var(--primary-fg); padding:10px 18px; border-radius:12px; font-weight:700; margin-top:12px}
+.log{list-style:none; margin:0; padding:0}
+.log li{display:grid; grid-template-columns:112px 1fr auto; gap:10px; padding:7px 0; border-bottom:1px solid var(--line); font-size:12.5px}
+.log .lt{font-family:var(--f-mono); font-size:11.5px; color:var(--muted)}
+.log .lc{font-family:var(--f-mono); font-size:11.5px; color:var(--accent); white-space:nowrap}
+@media (max-width:520px){ .log li{grid-template-columns:1fr auto} .log .lt{grid-column:1 / -1} }
+.flash{animation:flash 1.2s ease}
+@keyframes flash{0%{box-shadow:0 0 0 4px var(--accent)} 100%{box-shadow:var(--shadow)}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#502087"/><stop offset="1" stop-color="#FF0081"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#lg1)"/><path d="M31.5 17a9.5 9.5 0 1 0 0 14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M25 24h11" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".75"/></svg>
+      <div><h1>Celf<span>flow</span></h1><p class="tag">წერე ისევ ქაღალდზე. დანარჩენს Celfflow გააკეთებს.</p></div>
+    </div>
+    <a class="site-link" href="dashboard.html">ბარბერის საიტი: დაშბორდი, კალენდარი, კლიენტები →</a>
+    <p class="demo-note"><span class="badge">დემო</span><span>AI-ის ამოკითხვა, Telegram და SMS აქ სიმულირებულია. რეალურად არაფერი იგზავნება, ყველა მონაცემი მაგალითია.</span></p>
+  </header>
+
+  <section class="bar" aria-label="სიმულაციის მართვა">
+    <div class="bar-head">
+      <div class="clock" aria-live="polite"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><span><span class="k">დრო დემოში</span><br><span class="v" id="clock"></span></span></div>
+      <div class="tbtns">
+        <button class="tbtn" id="t09" disabled><b>09:00</b>დილის შეჯამება</button>
+        <button class="tbtn" id="t20" disabled><b>20:00</b>დღის დასრულება</button>
+        <button class="tbtn" id="tweek" disabled><b>₾</b>კვირის ანგარიში</button>
+      </div>
+      <button class="tbtn ghost" id="reset">თავიდან დაწყება</button>
+    </div>
+    <div class="steps-wrap"><ol class="steps" id="steps" aria-label="დემოს ნაბიჯები"></ol></div>
+    <div class="hint" id="hint" aria-live="polite"></div>
+  </section>
+
+  <main class="stage">
+    <div>
+      <p class="col-label"><span class="dot"></span>ბარბერის ტელეფონი · Telegram</p>
+      <div class="phone" id="ownerPhone">
+        <div class="statusbar"><span class="sb-time"></span><span><svg viewBox="0 0 18 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 26 12" aria-hidden="true"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="1.5" fill="currentColor"/><rect x="23.5" y="4" width="2" height="4" rx="1" fill="currentColor" opacity=".5"/></svg></span></div>
+        <div class="ph-head"><div class="avatar"><svg viewBox="0 0 48 48" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#502087"/><stop offset="1" stop-color="#FF0081"/></linearGradient></defs><rect width="48" height="48" fill="url(#lg2)"/><path d="M31.5 17a9.5 9.5 0 1 0 0 14" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><path d="M25 24h11" stroke="#fff" stroke-width="3.4" stroke-linecap="round" opacity=".75"/></svg></div><div><div class="t">Celfflow ბოტი</div><div class="s" id="ownerStatus">ბოტი</div></div></div>
+        <div class="msgs" id="ownerMsgs"></div>
+        <div class="chips" id="ownerChips"></div>
+        <form class="composer" id="ownerForm" autocomplete="off">
+          <button type="button" class="icon-btn" id="photoBtn" title="ფოტოს გაგზავნა" aria-label="ფოტოს გაგზავნა" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>
+          </button>
+          <button type="button" class="icon-btn" id="dashBtn" title="კალენდარი" aria-label="კალენდრის გახსნა" disabled>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>
+          </button>
+          <input id="ownerInput" placeholder="შეტყობინება…" aria-label="შეტყობინება ბოტს">
+          <button class="icon-btn send" aria-label="გაგზავნა"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l16-8-6 16-2-7z"/></svg></button>
+        </form>
+        <div class="bpage" id="dash" hidden></div>
+      </div>
+    </div>
+
+    <div>
+      <p class="col-label"><span class="dot c"></span>კლიენტის ტელეფონი · SMS</p>
+      <div class="phone ph-sms" id="clientPhone">
+        <div class="statusbar"><span class="sb-time"></span><span><svg viewBox="0 0 18 12" fill="currentColor" aria-hidden="true"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5" width="3" height="7" rx="1"/><rect x="10" y="2" width="3" height="10" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg><svg viewBox="0 0 26 12" aria-hidden="true"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".5"/><rect x="2" y="2" width="16" height="8" rx="1.5" fill="currentColor"/><rect x="23.5" y="4" width="2" height="4" rx="1" fill="currentColor" opacity=".5"/></svg></span></div>
+        <div class="ph-head"><div class="avatar" id="smsAvatar">S</div><div style="min-width:0"><div class="t" id="smsSender">SMS</div><div class="s" id="smsWho"></div></div></div>
+        <div class="msgs" id="clientMsgs"></div>
+        <div class="noreply">ამ გამგზავნზე პასუხის დაწერა შეუძლებელია. დასადასტურებლად ან გასაუქმებლად SMS-ში ბმულს დააჭირე.</div>
+        <div class="bpage" id="bpage" hidden></div>
+      </div>
+    </div>
+
+    <section class="panel" aria-label="Celfflow-ის შიდა ხედი">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="book" aria-selected="true">ქაღალდის წიგნი</button>
+        <button class="tab" role="tab" data-tab="cal" aria-selected="false">კალენდარი და კლიენტები</button>
+        <button class="tab" role="tab" data-tab="op" aria-selected="false">ოპერატორი <span class="cnt" id="opCnt" hidden>1</span></button>
+        <button class="tab" role="tab" data-tab="log" aria-selected="false">ჟურნალი</button>
+      </div>
+      <div class="tabp" id="tab-book"></div>
+      <div class="tabp" id="tab-cal" hidden></div>
+      <div class="tabp" id="tab-op" hidden></div>
+      <div class="tabp" id="tab-log" hidden></div>
+    </section>
+  </main>
+</div>
+
+<script>
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const WD = ['ორშაბათი','სამშაბათი','ოთხშაბათი','ხუთშაბათი','პარასკევი','შაბათი','კვირა'];
+const dateLabel = d => d === 0 ? '30 ნოემ.' : `${d} დეკ.`;
+const dateLong = d => `${WD[d % 7]}, ${d === 0 ? '30 ნოემბერი' : d + ' დეკემბერი'}`;
+const hm = m => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m/60)).padStart(2,'0') + ':' + String(m%60).padStart(2,'0'); };
+const toMin = t => { const [h, m] = t.split(':').map(Number); return h*60 + m; };
+const gel = n => '₾' + (Math.round(n*100)/100).toFixed(n % 1 ? 2 : 0);
+
+const SVC = {
+  cut:   {name:'თმის შეჭრა',    short:'შეჭრა',        page:'შეჭ.',     price:35, dur:30},
+  beard: {name:'წვერის მოწესრიგება', short:'წვერი',   page:'წვ.',      price:20, dur:20},
+  combo: {name:'შეჭრა + წვერი', short:'შეჭრა+წვერი', page:'შეჭ+წვ',   price:50, dur:45},
+};
+const SMS_PRICE = 0.03; // ₾ per segment, SMS Office 5k tier [R]
+
+const TR = {'ა':'a','ბ':'b','გ':'g','დ':'d','ე':'e','ვ':'v','ზ':'z','თ':'t','ი':'i','კ':'k','ლ':'l','მ':'m','ნ':'n','ო':'o','პ':'p','ჟ':'zh','რ':'r','ს':'s','ტ':'t','უ':'u','ფ':'p','ქ':'k','ღ':'gh','ყ':'q','შ':'sh','ჩ':'ch','ც':'ts','ძ':'dz','წ':'ts','ჭ':'ch','ხ':'kh','ჯ':'j','ჰ':'h'};
+const translit = s => s.replace(/[ა-ჰ]/g, c => TR[c] || c);
+function segments(body){
+  const gsm = /^[\x0A\x0D\x20-\x7E]*$/.test(body);
+  const n = body.length;
+  if (gsm) return { enc:'GSM', n: n <= 160 ? 1 : Math.ceil(n/153) };
+  return { enc:'Unicode', n: n <= 70 ? 1 : Math.ceil(n/67) };
+}
+
+/* the paper page the owner photographs (what is really written) */
+const PAGE_DAY = 1;
+const PAGE = [
+  {time:'10:00', name:'ნიკა',     svc:'cut',   phone:'599 12 34 56'},
+  {time:'11:00', name:'დავითი',   svc:'beard', phone:'555 98 76 54'},
+  {time:'12:30', name:'ლევანი',   svc:'combo', phone:'577 11 22 33'},
+  {time:'13:30', truth:'15:30', name:'გიორგი მ.', svc:'cut', phone:'591 44 55 66', lowTime:true},
+  {time:'17:00', name:'გიგა',     svc:'cut',   phone:''},
+  {time:'18:30', name:'ლაშა',     svc:'cut',   phone:''},
+];
+
+/* ---------- state ---------- */
+let S, uid, chain;
+function initState(){
+  uid = 1; chain = Promise.resolve();
+  S = {
+    now: 17*60 + 30,
+    step: 'pre',
+    biz: {name:'', short:'', owner:'', hours:'', baseline:3, consentAt:null},
+    clients: [], bookings: [], owner: [], sms: {}, log: [],
+    extraction: null, pending: null, activeClient: null,
+    settings: {pilot:false, paused:false, script:'ka'},
+    flags: {onb:false, photo:false, reminders:false, reply:false, dash:false, morning:false, evening:false, weekly:false, text:false},
+    dash: {open:false, view:'day', day:null},
+    photoSent: false, tab: 'book',
+  };
+}
+const today = () => Math.floor(S.now / 1440);
+const tod = () => S.now % 1440;
+const stamp = () => `${dateLabel(today())} ${hm(tod())}`;
+const cl = id => S.clients.find(c => c.id === id);
+const relDay = d => { const t = today(); return d === t ? 'დღეს' : d === t+1 ? 'ხვალ' : d === t+2 ? 'ზეგ' : dateLabel(d); };
+function log(text, cost){ S.log.push({t: stamp(), text, cost}); }
+
+/* ---------- clients and bookings ---------- */
+function addClient(name, phone){ const c = {id: uid++, name, phone: phone || '', optedOut:false, consentAt: S.biz.consentAt}; S.clients.push(c); return c; }
+function base(w){ w = (w || '').toLowerCase().trim().split(/\s+/)[0] || ''; const b = w.replace(/(ისთვის|ის|მა|ს|ზე|ი)$/, ''); return b.length >= 2 ? b : w; }
+function findClient(name){
+  const q = base(name); if (!q) return null;
+  return S.clients.find(c => { const b = base(c.name); return b === q || (q.length >= 3 && b.length >= 3 && (b.startsWith(q) || q.startsWith(b))); }) || null;
+}
+function addBooking(o){ const b = {id: uid++, clientId:o.client.id, day:o.day, min:o.min, svc:o.svc, source:o.source, status:'active', cancelBy:null, client:'none', outcome:null}; S.bookings.push(b); return b; }
+function overlaps(day, min, dur, exceptId){ return S.bookings.filter(b => b.id !== exceptId && b.status === 'active' && b.day === day && min < b.min + SVC[b.svc].dur && b.min < min + dur); }
+
+/* ---------- parsing ---------- */
+const PHONE_RE = /(?:\+?995[\s-]?)?(5\d{2})[\s-]?(\d{2})[\s-]?(\d{2})[\s-]?(\d{2})/;
+const TIME_RE = /(?:^|[^\d])([01]?\d|2[0-3])[:.]([0-5]\d)(?!\d)/;
+function parsePhone(t){ const m = t.match(PHONE_RE); return m ? {text:m[0], phone:`${m[1]} ${m[2]} ${m[3]} ${m[4]}`} : null; }
+function parseTime(t){ const m = t.match(TIME_RE); return m ? {text: m[0], min: +m[1]*60 + +m[2]} : null; }
+function parseDay(t){
+  const s = t.toLowerCase(), d = today();
+  if (/ზეგ|zeg/.test(s)) return d + 2;
+  if (/ხვალ|khval|tomorrow/.test(s)) return d + 1;
+  if (/დღეს|dghes|today/.test(s)) return d;
+  const m = s.match(/(?:^|\D)(\d{1,2})(?!\d)/);
+  if (m){ const n = +m[1]; if (n >= 1 && n <= 31) return (n === 30 && d === 0) ? 0 : n; }
+  return null;
+}
+function parseSvc(t){ const s = t.toLowerCase(); const cut = /შეჭრ|თმ|shech|haircut|cut/.test(s), beard = /წვერ|tsver|beard/.test(s); return cut && beard ? 'combo' : beard ? 'beard' : cut ? 'cut' : null; }
+const CMD_RE = /^(გააუქ|გაუქ|გადაიტ|გადაწ|cancel|move|gaauq|gadait|არ$|მოვიდ|მოსულ|ar$|movida|didn|come$|book|დაჯავშ|ჯავშ|ხვალ|დღეს|ზეგ|khval|dghes|zeg|tomorrow|today|on$|at$|to$|ზე$|საათ|ნომერი)/;
+function parseName(t){
+  const chunks = t.split(',');
+  if (chunks.length > 1){ const n = chunks[0].trim(); if (n && !parseTime(n) && !parseSvc(n) && !CMD_RE.test(n.toLowerCase())) return n; }
+  const tm = parseTime(t), ph = parsePhone(t);
+  let rest = t; if (tm) rest = rest.replace(tm.text, ' '); if (ph) rest = rest.replace(ph.text, ' ');
+  for (const w of rest.split(/[\s,.;:!?«»"]+/).filter(Boolean)){
+    const lw = w.toLowerCase();
+    if (CMD_RE.test(lw) || /\d/.test(lw) || parseSvc(w) || lw.length < 2) continue;
+    return w[0].toUpperCase() + w.slice(1);
+  }
+  return null;
+}
+function parseBooking(t){
+  const tm = parseTime(t); if (!tm) return null;
+  const ph = parsePhone(t);
+  let rest = t.replace(tm.text, ' '); if (ph) rest = rest.replace(ph.text, ' ');
+  const name = parseName(t); if (!name) return null;
+  const day = parseDay(rest);
+  return {name, day: day === null ? today() + 1 : day, min: tm.min, svc: parseSvc(t) || 'cut', phone: ph ? ph.phone : ''};
+}
+
+/* ---------- owner chat ---------- */
+function bot(html, chips, delay){
+  chain = chain.then(() => new Promise(res => {
+    setTyping(true);
+    setTimeout(() => { setTyping(false); S.owner.push({from:'bot', html, chips: chips || [], t: S.now}); render(); res(); }, delay ?? 550);
+  }));
+  return chain;
+}
+function sys(text){ chain = chain.then(() => { S.owner.push({from:'sys', html: esc(text)}); render(); }); }
+function setTyping(on){ const box = $('#ownerMsgs'); let el = $('#typing'); if (on && !el){ el = document.createElement('div'); el.id = 'typing'; el.className = 'typing'; el.innerHTML = '<span></span><span></span><span></span>'; box.appendChild(el); box.scrollTop = box.scrollHeight; $('#ownerStatus').textContent = 'წერს…'; } if (!on && el){ el.remove(); $('#ownerStatus').textContent = 'ბოტი'; } }
+
+function ownerSend(text){
+  text = text.trim(); if (!text) return;
+  S.owner.push({from:'me', html: esc(text), t: S.now}); render();
+  route(text);
+}
+
+function route(t){
+  const s = t.toLowerCase().trim();
+  switch (S.step){
+    case 'pre':
+      S.step = 'onb_name';
+      return bot('გამარჯობა! მე ვარ <b>Celfflow</b>, შენი AI ადმინისტრატორი.<br>შენ აგრძელებ ქაღალდზე წერას, მე კი კლიენტებს შეხსენებებს ვუგზავნი.<br><br>დაყენებას 5 წუთი სჭირდება. <b>რა ჰქვია შენს ბიზნესს?</b>', ['გიორგის ბარბერშოპი']);
+    case 'onb_name':
+      S.biz.name = t;
+      S.biz.short = translit(t).toUpperCase().replace(/[^A-Z0-9 ]/g, '').slice(0, 11).trim() || 'CELFFLOW';
+      S.step = 'onb_owner';
+      return bot(`კარგია. კლიენტები SMS-ს მიიღებენ გამგზავნით <b>${esc(S.biz.short)}</b> (მაქს. 11 სიმბოლო).<br><br><b>შენი სახელი?</b>`, ['გიორგი']);
+    case 'onb_owner':
+      S.biz.owner = t.split(/\s+/)[0];
+      S.step = 'onb_services';
+      return bot(`სასიამოვნოა, ${esc(S.biz.owner)}! <b>რა სერვისები გაქვს?</b> ფასი მჭირდება იმისთვის, რომ დაგითვალო, რამდენს ზოგავ.<br><br>` +
+        Object.values(SVC).map(v => `• ${v.name}: ${gel(v.price)}, ${v.dur} წთ`).join('<br>') + '<br><br><i>დემოში სერვისები უკვე შევსებულია.</i>', ['კი, სწორია']);
+    case 'onb_services':
+      S.step = 'onb_hours';
+      return bot('<b>რომელ დღეებში და საათებში მუშაობ?</b>', ['ორშ–შაბ, 10:00–20:00']);
+    case 'onb_hours':
+      S.biz.hours = t; S.step = 'onb_seed';
+      return bot('📚 <b>გადაუღე ფოტო რვეულის ბოლო რამდენიმე გვერდს.</b> მათგან კლიენტების სიას ავაწყობ, რომ მერე ნომრები ყოველ ჯერზე აღარ მოგთხოვო.', [{label:'📷 ძველი გვერდების ფოტო', act:'seed'}, 'გამოტოვება']);
+    case 'onb_seed':
+      S.step = 'onb_base';
+      return bot('კარგი, მერეც შეგიძლია გამოგზავნო.<br><br><b>კვირაში დაახლოებით რამდენი კლიენტი არ მოდის ან ბოლო წუთს აუქმებს?</b><br><i>ამ რიცხვს შევადარებ, რამდენი ნაკლები no-show გექნება Celfflow-თან.</i>', ['1', '3', '5']);
+    case 'onb_seeded':
+      S.step = 'onb_base';
+      return bot('<b>კვირაში დაახლოებით რამდენი კლიენტი არ მოდის ან ბოლო წუთს აუქმებს?</b><br><i>ამ რიცხვს შევადარებ, რამდენი ნაკლები no-show გექნება Celfflow-თან.</i>', ['1', '3', '5']);
+    case 'onb_base': {
+      const n = parseInt(s, 10); S.biz.baseline = isNaN(n) ? 3 : n; S.step = 'onb_consent';
+      return bot('და ბოლო კითხვა. <b>ადასტურებ, რომ შენი კლიენტები თანახმა არიან, მიიღონ SMS-შეხსენება?</b><br><i>ყველა SMS-ში იქნება ბმული, სადაც კლიენტს შეხსენებების გამორთვა შეუძლია.</i>', ['დიახ, თანახმა არიან', 'არა']);
+    }
+    case 'onb_consent':
+      if (!/^(დიახ|კი|ki|yes|ok)/.test(s)) return bot('გასაგებია. თანხმობის გარეშე SMS-ს ვერ გავაგზავნი. როცა კლიენტებს ჰკითხავ, დაადასტურე.', ['დიახ, თანახმა არიან']);
+      S.biz.consentAt = stamp(); log(`თანხმობა დაადასტურა მეპატრონემ (${S.biz.owner})`);
+      S.clients.forEach(c => c.consentAt = S.biz.consentAt);
+      S.step = 'idle'; S.flags.onb = true;
+      return bot(`✅ მზად ვართ!${S.clients.length ? ` ბაზაში უკვე ${S.clients.length} კლიენტი მაქვს.` : ''}<br><br>✍️ ჯავშნები <b>ისევ ქაღალდზე წერე</b>.<br>📷 დღის ბოლოს გვერდს ფოტო გადაუღე და გამომიგზავნე.<br>💬 ან უბრალოდ მომწერე: „მარიამი, შეჭრა, ხვალ 14:00“.`, [{label:'📷 ხვალინდელი გვერდის ფოტო', act:'photo'}]);
+    case 'wait_op':
+      return bot('ფოტოს ჯერ ვამოწმებ, მალე მოგწერ 🙂');
+    case 'review':
+      return routeReview(t);
+    case 'confirm_text':
+      if (/^(კი|დიახ|ki|yes|ok|ოკ)/.test(s)) return saveText();
+      if (/^(არა|ara|no)/.test(s)){ S.pending = null; S.step = 'idle'; return bot('კარგი, არ შევინახე.'); }
+      S.pending = null; S.step = 'idle'; return route(t);
+    default:
+      return routeIdle(t);
+  }
+}
+
+/* ---------- onboarding: old pages seed the client list ---------- */
+const SEED = [['ნიკა','599 12 34 56'],['გიგა','593 00 11 22'],['ბექა','598 40 12 77'],['თორნიკე','555 31 08 19'],['საბა','571 66 20 45'],['ირაკლი','599 70 81 02'],['ლუკა','592 14 55 30']];
+function seedPhoto(){
+  if (S.step !== 'onb_seed') return;
+  S.owner.push({from:'me', photo:true, count:3, t:S.now}); render();
+  SEED.forEach(([n, p]) => addClient(n, p));
+  log(`ძველი გვერდებიდან ბაზაში ჩაიწერა ${SEED.length} კლიენტი`);
+  S.step = 'onb_seeded';
+  return bot(`📇 3 გვერდიდან <b>${SEED.length} კლიენტი</b> ამოვიკითხე ნომრებით: ${SEED.map(s => s[0]).join(', ')}. ბაზაში ჩავწერე.<br><br>გავაგრძელოთ?`, ['გავაგრძელოთ'], 1500);
+}
+
+/* ---------- photo & extraction ---------- */
+function sendPhoto(){
+  if (!S.flags.onb) return;
+  S.owner.push({from:'me', photo:true, t:S.now}); render();
+  if (S.photoSent) return bot('ეს გვერდი უკვე ამოკითხული მაქვს ✅ (დემოში ერთი გვერდია). ახალი ჯავშნები ტექსტითაც შეგიძლია მომწერო.');
+  S.photoSent = true;
+  log('ფოტო მიღებულია: 1 დეკ.-ის გვერდი');
+  const rows = PAGE.map(r => ({...r, read: r.time}));
+  rows.forEach(r => { const c = findClient(r.name); if (c){ r.known = true; if (!r.phone && c.phone){ r.phone = c.phone; r.fromDb = true; } } });
+  S.extraction = {day: PAGE_DAY, rows, corrections: 0};
+  if (S.settings.pilot){
+    S.step = 'wait_op';
+    bot('📥 ფოტო მივიღე. ვამოწმებ და 30 წუთში მოგწერ.');
+    chain = chain.then(() => { setTab('op'); $('#tab-op').classList.add('flash'); });
+  } else {
+    S.step = 'review';
+    bot(extractionMsg(), reviewChips(), 1700);
+  }
+}
+function extractionMsg(){
+  const x = S.extraction, rows = x.rows;
+  let h = `📖 <b>${dateLong(x.day)}</b>. ამოვიკითხე ${rows.length} ჯავშანი:<ol>`;
+  h += rows.map(r => `<li>${r.lowTime ? `<span class="flag">${r.time}?</span>` : `<b>${r.time}</b>`} · ${esc(r.name)} · ${SVC[r.svc].short} · ${r.phone ? r.phone + (r.fromDb ? ' <i>(ბაზიდან)</i>' : '') : '<span class="miss">ნომერი არ წერია</span>'}</li>`).join('');
+  h += '</ol>';
+  rows.forEach((r, i) => { if (r.lowTime) h += `⚠️ ${i+1}: დრო გაურკვევლად წერია. 13:30 თუ 15:30?<br>`; });
+  const miss = rows.map((r, i) => [r, i]).filter(([r]) => !r.phone);
+  if (miss.length) h += `📱 ${miss.map(([r, i]) => `${i+1}. ${esc(r.name)}`).join(', ')}: ნომერი არ წერია. მომწერე, მაგ.: „${miss[0][1]+1}: 595 12 34 56“<br>`;
+  return h + '<br>ყველაფერი სწორია? დაწერე <b>OK</b>.';
+}
+function reviewChips(){
+  const rows = S.extraction.rows, c = [];
+  rows.forEach((r, i) => { if (r.lowTime) c.push(`${i+1}: ${r.truth || r.time}`); });
+  rows.forEach((r, i) => { if (!r.phone) c.push(`${i+1}: 595 12 34 56`); });
+  c.push('OK');
+  return c;
+}
+function routeReview(t){
+  const s = t.trim();
+  if (/^(ok|ოკ|ოქ|კი|დიახ|სწორია|ki)\b/i.test(s) || /^(ok|ოკ|კი|დიახ)$/i.test(s)) return finalizeExtraction();
+  const m = s.match(/^(\d)\s*[:.)\-]?\s+(.+)$/) || s.match(/^(\d)\s*[:.)\-]\s*(.+)$/);
+  if (m){
+    const i = +m[1] - 1, rows = S.extraction.rows, r = rows[i];
+    if (!r) return bot(`ასეთი ნომერი სიაში არ არის (1–${rows.length}).`, reviewChips());
+    const val = m[2], ph = parsePhone(val), tm = ph ? null : parseTime(val), changed = [];
+    if (tm){ const nt = hm(tm.min); log(`შესწორება #${i+1}: დრო ${r.time} → ${nt}`); r.time = nt; r.lowTime = false; changed.push('დრო ' + nt); }
+    if (ph){ log(`შესწორება #${i+1}: ნომერი დაემატა`); r.phone = ph.phone; r.fromDb = false; changed.push('ნომერი ' + ph.phone); }
+    if (!changed.length){ log(`შესწორება #${i+1}: სახელი ${r.name} → ${val.trim()}`); r.name = val.trim(); changed.push('სახელი ' + esc(r.name)); }
+    S.extraction.corrections++;
+    return bot(`✏️ ${i+1}. ${esc(r.name)}: ${changed.join(', ')}.<br>კიდევ რამე? თუ ყველაფერი სწორია, დაწერე <b>OK</b>.`, reviewChips());
+  }
+  return bot('დაწერე <b>OK</b>, თუ ყველაფერი სწორია, ან შეასწორე ხაზი, მაგ.: „4: 15:30“.', reviewChips());
+}
+function finalizeExtraction(){
+  const x = S.extraction, nophone = [];
+  x.rows.forEach(r => {
+    let c = findClient(r.name);
+    if (!c) c = addClient(r.name, r.phone); else if (r.phone && !c.phone) c.phone = r.phone;
+    addBooking({client:c, day:x.day, min:toMin(r.time), svc:r.svc, source:'ფოტო'});
+    if (!c.phone) nophone.push(c.name);
+  });
+  log(`ამოკითხვა დადასტურდა: ${x.rows.length} ჯავშანი, ${x.corrections} შესწორება (გამოიყენება 90%-იანი სიზუსტის მეტრიკისთვის)`);
+  log('ფოტო წაიშალა (ამოკითხვა დადასტურებულია)');
+  S.step = 'idle'; S.flags.photo = true; x.done = true;
+  let h = `✅ შენახულია ${x.rows.length} ჯავშანი: <b>${dateLong(x.day)}</b>.<br>`;
+  if (nophone.length) h += `📵 ${nophone.map(esc).join(', ')}: ნომრის გარეშე შეხსენება ვერ გაიგზავნება. მერეც შეგიძლია მომწერო: „${esc(nophone[0])} 595 12 34 56“.<br>`;
+  h += '📤 შეხსენება თითოეულ კლიენტს ვიზიტამდე <b>24 საათით ადრე</b> გაეგზავნება.';
+  bot(h, [{label:'📅 კალენდარი', act:'dash'}]);
+  runReminders();
+  return chain;
+}
+
+/* ---------- operator review (pilot mode) ---------- */
+function approveOperator(){
+  const x = S.extraction;
+  x.rows.forEach((r, i) => {
+    const t = $('#op-time-' + i).value.trim(), n = $('#op-name-' + i).value.trim(), p = $('#op-phone-' + i).value.trim(), sv = $('#op-svc-' + i).value;
+    if (t && t !== r.time){ log(`ოპერატორის შესწორება #${i+1}: დრო ${r.time} → ${t}`); r.time = t; r.lowTime = false; x.corrections++; }
+    if (n && n !== r.name){ log(`ოპერატორის შესწორება #${i+1}: სახელი → ${n}`); r.name = n; x.corrections++; }
+    if (p !== r.phone){ const ph = parsePhone(p); if (ph){ r.phone = ph.phone; r.fromDb = false; log(`ოპერატორის შესწორება #${i+1}: ნომერი`); x.corrections++; } }
+    if (sv !== r.svc){ r.svc = sv; x.corrections++; }
+  });
+  x.approved = true; log('ოპერატორმა დაადასტურა ამოკითხვა');
+  S.step = 'review'; render();
+  S.now += 25; // operator took ~25 minutes
+  bot(extractionMsg(), reviewChips(), 700);
+}
+
+/* ---------- text commands ---------- */
+function routeIdle(t){
+  const s = t.toLowerCase();
+  if (/^\/?start$/.test(s)) return bot('უკვე დაყენებულია ✅ გამომიგზავნე ფოტო ან მომწერე ჯავშანი.');
+  if (/ყველა მოვიდა|all came/.test(s)) return bot('👍 ჩავწერე. კარგი დღე იყო!');
+  if (/არ მოვიდა|არ მოსულა|ar movida|didn.?t come|no.?show/.test(s)) return doNoShow(t);
+  if (/გააუქ|გაუქმ|cancel|gaauq/.test(s)) return doCancel(t);
+  if (/გადაიტ|გადაწ|move|gadait/.test(s)) return doMove(t);
+  if (/^(შეჯამება|summary)$/.test(s)) return bot(daySummary(today()));
+  const ph = parsePhone(t), tm = parseTime(t);
+  if (ph && !tm){
+    const n = parseName(t), c = n && findClient(n);
+    if (c){
+      c.phone = ph.phone; log(`${c.name}: ნომერი დაემატა`);
+      let extra = '';
+      S.bookings.filter(b => b.clientId === c.id && b.status === 'active' && b.client === 'none' && startOf(b) > S.now && dueOf(b) <= S.now)
+        .forEach(b => { if (sendReminder(b) === 'sent') extra = '<br>ვიზიტამდე 24 საათზე ნაკლებია, ამიტომ შეხსენება ახლავე გავუგზავნე.'; });
+      const next = S.bookings.filter(b => b.clientId === c.id && b.status === 'active' && b.client === 'none' && dueOf(b) > S.now).sort((a, b) => startOf(a) - startOf(b))[0];
+      if (!extra && next) extra = `<br>📤 შეხსენება წავა ${relDay(next.day - 1)} ${hm(next.min)}-ზე (ვიზიტამდე 24 საათით ადრე).`;
+      return bot(`📱 ${esc(c.name)}: ${ph.phone}. შევინახე.${extra}`);
+    }
+  }
+  if (tm){ const p = parseBooking(t); if (p) return proposeBooking(p); }
+  return bot('ვერ გავიგე 🙂 მაგალითად ასე შეგიძლია მომწერო:', ['მარიამი, შეჭრა, ხვალ 14:00', 'გადაიტანე ნიკა 11:30', 'გააუქმე ლაშა', {label:'📷 ფოტო', act:'photo'}]);
+}
+function proposeBooking(p){
+  if (p.day < today()) return bot('ეს თარიღი უკვე გასულია. მიუთითე დღეს, ხვალ ან თარიღი, მაგ.: „5-ში“.');
+  const ov = overlaps(p.day, p.min, SVC[p.svc].dur);
+  const known = findClient(p.name);
+  S.pending = p; S.step = 'confirm_text';
+  let h = `📝 ასე გავიგე:<br><b>${esc(p.name)}</b> · ${SVC[p.svc].name} · ${relDay(p.day)}, ${dateLabel(p.day)} · <b>${hm(p.min)}</b>`;
+  if (p.phone) h += ` · ${p.phone}`; else if (known && known.phone) h += ` · ${known.phone} <i>(ბაზიდან)</i>`;
+  if (ov.length) h += `<br><br>⚠️ ამ დროს უკვე გაქვს: ${ov.map(b => `${hm(b.min)} ${esc(cl(b.clientId).name)}`).join(', ')}`;
+  return bot(h + '<br><br>შევინახო?', ['კი, შეინახე', 'არა']);
+}
+function saveText(){
+  const p = S.pending; S.pending = null; S.step = 'idle';
+  let c = findClient(p.name); if (!c) c = addClient(p.name, p.phone); else if (p.phone && !c.phone) c.phone = p.phone;
+  const b = addBooking({client:c, day:p.day, min:p.min, svc:p.svc, source:'ტექსტი'});
+  S.flags.text = true; log(`ტექსტით ჯავშანი: ${c.name}, ${dateLabel(p.day)} ${hm(p.min)}`);
+  let h = `✅ შენახულია: ${esc(c.name)}, ${relDay(p.day)} ${hm(p.min)}.`;
+  h += '<br>' + reminderNote(b);
+  return bot(h);
+}
+function reminderNote(b){
+  const c = cl(b.clientId);
+  if (!c.phone) return `📵 ნომერი არ მაქვს. შეხსენებისთვის მომწერე: „${esc(c.name)} 595 12 34 56“.`;
+  if (startOf(b) <= S.now) return 'ვიზიტის დრო უკვე დადგა, შეხსენება აღარ გაიგზავნება.';
+  if (dueOf(b) <= S.now){ b.skipReported = true; return sendReminder(b) === 'sent' ? '📤 ვიზიტამდე 24 საათზე ნაკლებია, ამიტომ შეხსენება ახლავე გავუგზავნე.' : 'შეხსენება ვერ გაიგზავნა.'; }
+  return `📤 შეხსენება წავა ${dateLabel(b.day - 1)} ${hm(b.min)}-ზე (ვიზიტამდე 24 საათით ადრე).`;
+}
+const startOf = b => b.day*1440 + b.min;
+const dueOf = b => startOf(b) - 1440;
+function findBookingFor(t, pred){
+  const n = parseName(t); if (!n) return {n:null, b:null};
+  const c = findClient(n); if (!c) return {n, b:null};
+  const day = parseDay(t.replace((parseTime(t) || {text:''}).text, ' '));
+  const list = S.bookings.filter(b => b.clientId === c.id && b.status === 'active' && pred(b) && (day === null || b.day === day));
+  return {n, b: list.sort((a, b) => (a.day*1440 + a.min) - (b.day*1440 + b.min))[0] || null};
+}
+function doCancel(t){
+  const {n, b} = findBookingFor(t, b => b.day >= today() && !b.outcome);
+  if (!b) return bot(n ? `ვერ ვიპოვე აქტიური ჯავშანი სახელით „${esc(n)}“.` : 'ვის ჯავშანი გავაუქმო? მაგ.: „გააუქმე ლაშა“.');
+  b.status = 'cancelled'; b.cancelBy = 'owner'; log(`მეპატრონემ გააუქმა: ${cl(b.clientId).name}, ${dateLabel(b.day)} ${hm(b.min)}`);
+  return bot(`❌ გაუქმდა: ${esc(cl(b.clientId).name)}, ${relDay(b.day)} ${hm(b.min)}. ადგილი თავისუფალია.`);
+}
+function doMove(t){
+  const tm = parseTime(t);
+  if (!tm) return bot('რომელ საათზე გადავიტანო? მაგ.: „გადაიტანე ნიკა 11:30“.');
+  const rest = t.replace(tm.text, ' ');
+  const n = parseName(t), c = n && findClient(n);
+  if (!c) return bot(n ? `ვერ ვიპოვე კლიენტი „${esc(n)}“.` : 'ვისი ჯავშანი გადავიტანო?');
+  const b = S.bookings.filter(x => x.clientId === c.id && x.status === 'active' && !x.outcome && x.day >= today()).sort((a, b) => a.day - b.day || a.min - b.min)[0];
+  if (!b) return bot(`${esc(c.name)}-ს აქტიური ჯავშანი არ აქვს.`);
+  const nd = parseDay(rest); const day = nd === null ? b.day : nd;
+  const ov = overlaps(day, tm.min, SVC[b.svc].dur, b.id);
+  const old = `${relDay(b.day)} ${hm(b.min)}`;
+  b.day = day; b.min = tm.min; const wasReminded = b.client !== 'none'; b.client = 'none';
+  log(`გადატანა: ${c.name}, ${old} → ${dateLabel(day)} ${hm(tm.min)}`);
+  let h = `🔁 გადავიტანე: ${esc(c.name)}, ${old} → <b>${relDay(day)} ${hm(tm.min)}</b>.`;
+  if (ov.length) h += `<br>⚠️ ყურადღება: ამ დროს უკვე გაქვს ${ov.map(o => `${hm(o.min)} ${esc(cl(o.clientId).name)}`).join(', ')}.`;
+  b.skipReported = false;
+  h += '<br>' + (wasReminded && dueOf(b) > S.now ? '📤 ახალი დროით შეხსენება ვიზიტამდე 24 საათით ადრე წავა.' : reminderNote(b));
+  return bot(h);
+}
+function doNoShow(t){
+  const {n, b} = findBookingFor(t, b => b.day <= today());
+  if (!b) return bot(n ? `დღეს ან უწინ „${esc(n)}“-ს ჯავშანი ვერ ვიპოვე.` : 'ვინ არ მოვიდა? მაგ.: „დავითი არ მოვიდა“.');
+  b.outcome = 'no_show'; log(`no-show: ${cl(b.clientId).name}, ${dateLabel(b.day)} ${hm(b.min)}`);
+  return bot(`📝 ჩავწერე: ${esc(cl(b.clientId).name)} არ მოვიდა (${hm(b.min)}, ${gel(SVC[b.svc].price)}). კვირის ანგარიშში გამოჩნდება.`);
+}
+
+/* ---------- SMS ---------- */
+function reminderText(b, c){
+  const first = c.name.split(' ')[0];
+  let s = `${S.biz.name}: ${first}, გელოდებით ${relDay(b.day)}, ${dateLabel(b.day)} ${hm(b.min)}-ზე (${SVC[b.svc].short}). დადასტურება ან გაუქმება: ${linkFor(b)}`;
+  return S.settings.script === 'lat' ? translit(s) : s;
+}
+function linkFor(b){ if (!b.code) b.code = Math.random().toString(36).slice(2, 6); return 'celf.ge/' + b.code; }
+function sendReminder(b){
+  const c = cl(b.clientId);
+  if (S.settings.paused) return 'paused';
+  if (!c.phone) return 'nophone';
+  if (c.optedOut) return 'optout';
+  if (!c.consentAt && !S.biz.consentAt) return 'noconsent';
+  const body = reminderText(b, c), seg = segments(body), cost = seg.n * SMS_PRICE;
+  const link = 'celf.ge/' + b.code;
+  (S.sms[c.id] = S.sms[c.id] || []).push({from:'biz', html: esc(body).replace(link, `<a class="smslink" href="#" data-b="${b.id}">${link}</a>`), t: S.now, bookingId: b.id});
+  b.client = 'reminded';
+  log(`SMS → ${c.name} (${c.phone}), ${seg.enc}, ${seg.n} ნაწილი`, cost);
+  if (!S.activeClient) S.activeClient = c.id;
+  return 'sent';
+}
+/* the client taps the link in the SMS and answers on a small web page */
+function clientAction(kind){
+  const b = S.bookings.find(x => x.id === S.openPage); if (!b) return;
+  const c = cl(b.clientId), th = S.sms[c.id];
+  if (kind === 'yes' && b.status === 'active'){
+    b.client = 'confirmed'; b.confirmedOnce = true; S.flags.reply = true;
+    th.push({from:'note', html:'ბმულიდან: ვიზიტი დადასტურდა ✓'}); log(`${c.name} დაადასტურა ვიზიტი ბმულიდან`);
+  } else if (kind === 'no' && b.status === 'active'){
+    b.status = 'cancelled'; b.cancelBy = 'client'; S.flags.reply = true;
+    th.push({from:'note', html:'ბმულიდან: ვიზიტი გაუქმდა'}); log(`${c.name} გააუქმა ვიზიტი ბმულიდან: ${dateLabel(b.day)} ${hm(b.min)}`);
+    bot(`🔔 <b>${esc(c.name)}</b> გააუქმა ვიზიტი: ${relDay(b.day)}, ${hm(b.min)} (${SVC[b.svc].short}).<br>ადგილი თავისუფალია: ${hm(b.min)}–${hm(b.min + SVC[b.svc].dur)}.`, [], 300);
+  } else if (kind === 'stop' && !c.optedOut){
+    c.optedOut = true; th.push({from:'note', html:'შეხსენებები გამორთულია.'}); log(`${c.name} გამოეწერა SMS-შეხსენებებს ბმულიდან`);
+    bot(`🔕 ${esc(c.name)} გამოეწერა SMS-შეხსენებებს.`, [], 300);
+  }
+  render();
+}
+function bookingPage(){
+  const b = S.bookings.find(x => x.id === S.openPage); if (!b) return '';
+  const c = cl(b.clientId), biz = S.biz.name || 'Celfflow';
+  let h = `<div class="bp-bar"><span>🔒 celf.ge/${b.code}</span><button id="bpClose" aria-label="დახურვა">✕</button></div><div class="bp-body">
+    <div class="bp-biz">${esc(biz)}</div><h4>${esc(c.name.split(' ')[0])}, თქვენი ვიზიტი</h4>
+    <div class="bp-card">${dateLong(b.day)}<br><b>${hm(b.min)}</b> · ${SVC[b.svc].name}<br><span class="bp-note" style="text-align:left">${gel(SVC[b.svc].price)} · ${SVC[b.svc].dur} წთ</span></div>`;
+  if (b.status === 'cancelled') h += `<div class="bp-state" style="background:var(--bad-soft);color:var(--bad)">ვიზიტი გაუქმებულია</div><p class="bp-note">ახალი დროის დასაჯავშნად დაუკავშირდით: ${esc(biz)}.</p>`;
+  else if (b.client === 'confirmed') h += `<div class="bp-state" style="background:var(--ok-soft);color:var(--ok)">✓ დადასტურებულია. გელოდებით!</div><button class="bp-btn bp-no" id="bpNo">ვერ მოვალ, გავაუქმებ</button>`;
+  else h += `<button class="bp-btn bp-yes" id="bpYes">✓ მოვალ</button><button class="bp-btn bp-no" id="bpNo">✕ ვერ მოვალ</button>`;
+  h += c.optedOut ? '<p class="bp-note">SMS-შეხსენებები გამორთულია.</p>' : '<button class="bp-stop" id="bpStop">SMS-შეხსენებების გამორთვა</button>';
+  return h + '</div>';
+}
+
+/* ---------- scheduled jobs ---------- */
+function advanceTo(hour){ const d = today(); let t = d*1440 + hour*60; if (t <= S.now) t += 1440; S.now = t; }
+/* reminders go out 24 hours before each visit; checked whenever the clock moves or bookings change */
+function runReminders(){
+  const due = S.bookings.filter(b => b.status === 'active' && b.client === 'none' && startOf(b) > S.now && dueOf(b) <= S.now).sort((a, b) => startOf(a) - startOf(b));
+  const sent = [], skipped = [];
+  due.forEach(b => { const r = sendReminder(b); if (r === 'sent') sent.push(b); else if (!b.skipReported){ b.skipReported = true; skipped.push([b, r]); } });
+  if (!sent.length && !skipped.length) return;
+  if (sent.length) S.flags.reminders = true;
+  const why = {nophone:'ნომერი არ არის', optout:'გამოწერილია', paused:'SMS შეჩერებულია', noconsent:'თანხმობა არ არის'};
+  let h = sent.length ? `📤 <b>${sent.length}</b> კლიენტს გაეგზავნა შეხსენება (ვიზიტამდე 24 საათი ან ნაკლები):<br>` + sent.map(b => `• ${esc(cl(b.clientId).name)}, ${relDay(b.day)} ${hm(b.min)}`).join('<br>') : '';
+  if (skipped.length) h += (h ? '<br>' : '') + 'ვერ გაიგზავნა:<br>' + skipped.map(([b, r]) => `• ${esc(cl(b.clientId).name)}: ${why[r]}`).join('<br>');
+  if (sent.length) h += '<br><i>პასუხებს მაშინვე გაცნობებ.</i>';
+  bot(h, [], 500);
+  if (sent.length){ if (!S.activeClient || !S.sms[S.activeClient]) S.activeClient = sent[0].clientId; chain = chain.then(() => { const p = $('#clientPhone'); p.classList.remove('flash'); void p.offsetWidth; p.classList.add('flash'); }); }
+  render();
+}
+function daySummary(d){
+  const bs = S.bookings.filter(b => b.day === d && !(b.status === 'cancelled' && b.cancelBy === 'owner')).sort((a, b) => a.min - b.min);
+  if (!bs.length) return `☀️ დილა მშვიდობისა! დღეს (${dateLong(d)}) ჯავშნები არ გაქვს.`;
+  const act = bs.filter(b => b.status === 'active');
+  let h = `☀️ დილა მშვიდობისა${S.biz.owner ? ', ' + esc(S.biz.owner) : ''}! დღეს <b>${act.length}</b> ვიზიტი გაქვს:<br>`;
+  h += bs.map(b => {
+    const c = cl(b.clientId), line = `${hm(b.min)} · ${esc(c.name)} · ${SVC[b.svc].short}`;
+    if (b.status === 'cancelled') return `<s>${line}</s> ❌ გააუქმა, ადგილი თავისუფალია`;
+    if (b.client === 'confirmed') return `${line} ✅`;
+    if (b.client === 'reminded') return `${line} ⏳ არ უპასუხია`;
+    return `${line} 📵 შეხსენების გარეშე`;
+  }).join('<br>');
+  h += `<br><br>დღის გეგმა: <b>${gel(act.reduce((a, b) => a + SVC[b.svc].price, 0))}</b>`;
+  return h;
+}
+function jobMorning(){ advanceTo(9); sys(`${dateLong(today())} · 09:00`); S.flags.morning = true; bot(daySummary(today()), [{label:'📅 კალენდარი', act:'dash'}], 400); runReminders(); render(); }
+function jobEvening(){
+  advanceTo(20); sys(`${dateLong(today())} · 20:00`); S.flags.evening = true; runReminders();
+  const bs = S.bookings.filter(b => b.day === today() && b.status === 'active');
+  bs.forEach(b => { if (!b.outcome) b.outcome = 'done'; });
+  if (!bs.length){ bot('🌙 დღე დასრულდა. დღეს ჯავშნები არ გქონდა.', [], 400); return render(); }
+  bot(`🌙 დღე დასრულდა. ჩავთვალე, რომ ${bs.length} კლიენტი მოვიდა.<br><b>ვინმე არ მოვიდა?</b> მომწერე, მაგ.: „${esc(cl(bs[0].clientId).name)} არ მოვიდა“.<br><br><i>📷 არ დაგავიწყდეს ხვალინდელი გვერდის ფოტო.</i>`,
+    bs.slice(0, 4).map(b => `${cl(b.clientId).name} არ მოვიდა`).concat(['ყველა მოვიდა']), 400);
+  render();
+}
+function weekStats(){
+  const bs = S.bookings.filter(b => !(b.status === 'cancelled' && b.cancelBy === 'owner'));
+  const adv = bs.filter(b => b.cancelBy === 'client'), ns = bs.filter(b => b.outcome === 'no_show');
+  const smsCost = S.log.reduce((a, l) => a + (l.cost || 0), 0);
+  return {total: bs.length, conf: bs.filter(b => b.confirmedOnce).length, adv: adv.length, ns: ns.length,
+    saved: adv.reduce((a, b) => a + SVC[b.svc].price, 0), lost: ns.reduce((a, b) => a + SVC[b.svc].price, 0), smsCost};
+}
+function jobWeekly(){
+  S.flags.weekly = true; const w = weekStats();
+  const basePrice = S.biz.baseline * SVC.cut.price;
+  bot(`📊 <b>კვირის ანგარიში</b><br>ჯავშნები: ${w.total}<br>SMS-ით დაადასტურა: ${w.conf}<br>წინასწარ გააუქმა: ${w.adv}<br>არ მოვიდა: ${w.ns} <i>(ადრე ~${S.biz.baseline} კვირაში, ≈${gel(basePrice)})</i><br><br>💰 <b>დაზოგილი: ${gel(w.saved)}</b><br><i>${w.adv} ადგილი დროულად გათავისუფლდა და სხვა კლიენტით შეგიძლია შეავსო.</i><br>დაკარგული no-show-ებით: ${gel(w.lost)}<br>SMS-ის ხარჯი: ${gel(w.smsCost)}`, [], 400);
+  render();
+}
+
+/* ---------- owner calendar (opens inside Telegram as a mini app, or in a browser) ---------- */
+const WD_SHORT = ['ორშ','სამ','ოთხ','ხუთ','პარ','შაბ','კვი'];
+function openDash(){
+  if (!S.flags.onb) return;
+  if (S.dash.day === null){ const up = S.bookings.filter(b => b.day >= today()).map(b => b.day); S.dash.day = up.length ? Math.min(...up) : today(); }
+  S.dash.open = true;
+  if (!S.flags.dash) log('ბარბერმა პირველად გახსნა კალენდარი');
+  S.flags.dash = true; render();
+}
+function dashDay(){
+  const d = S.dash.day;
+  const bs = S.bookings.filter(b => b.day === d && !(b.status === 'cancelled' && b.cancelBy === 'owner')).sort((a, b) => a.min - b.min);
+  const act = bs.filter(b => b.status === 'active');
+  const gaps = []; let c = 600;
+  act.forEach(b => { if (b.min - c >= 30) gaps.push([c, b.min]); c = Math.max(c, b.min + SVC[b.svc].dur); });
+  if (1200 - c >= 30) gaps.push([c, 1200]);
+  const items = bs.map(b => ({t:b.min, b})).concat(gaps.map(g => ({t:g[0], g}))).sort((x, y) => x.t - y.t);
+  let h = `<div class="dnav"><button id="dPrev" aria-label="წინა დღე" ${d <= 0 ? 'disabled' : ''}>‹</button><b>${dateLong(d)}</b><button id="dNext" aria-label="შემდეგი დღე">›</button></div>
+    <div class="dsum">${act.length} ვიზიტი · გეგმა ${gel(act.reduce((a, b) => a + SVC[b.svc].price, 0))} · სამუშაო საათები 10:00–20:00</div>`;
+  if (!bs.length) h += '<div class="drow gap"><span class="dt">—</span><span class="dm">ამ დღეს ჯავშნები არ არის</span></div>';
+  else h += items.map(it => it.g
+    ? `<div class="drow gap"><span class="dt">${hm(it.g[0])}</span><span class="dm">თავისუფალი ${hm(it.g[0])}–${hm(it.g[1])}</span></div>`
+    : `<div class="drow ${it.b.status === 'cancelled' ? 'x' : ''}"><span class="dt">${hm(it.b.min)}</span><span class="dm"><b>${esc(cl(it.b.clientId).name)}</b><small>${SVC[it.b.svc].short} · ${gel(SVC[it.b.svc].price)} · ${it.b.source}</small></span>${statusPill(it.b)}</div>`).join('');
+  return h;
+}
+function dashWeek(){
+  let h = '<div class="dsum">დააჭირე დღეს დეტალების სანახავად</div>';
+  for (let d = today(); d < today() + 7; d++){
+    const act = S.bookings.filter(b => b.day === d && b.status === 'active');
+    const conf = act.filter(b => b.client === 'confirmed').length;
+    h += `<button class="wrow" data-day="${d}"><span><b>${WD_SHORT[d % 7]}, ${dateLabel(d)}</b>${d === today() ? ' <span class="pill p-acc">დღეს</span>' : ''}<br><small>${act.length ? `${act.length} ვიზიტი · ${conf} დაადასტურა` : 'ჯავშნები არ არის'}</small></span><span class="wsum">${act.length ? gel(act.reduce((a, b) => a + SVC[b.svc].price, 0)) : ''}</span></button>`;
+  }
+  return h;
+}
+function dashClients(){
+  if (!S.clients.length) return '<div class="dsum">კლიენტების ბაზა ჯერ ცარიელია.</div>';
+  return `<div class="dsum">${S.clients.length} კლიენტი, ავტომატურად შეგროვებული ფოტოებიდან</div>` + S.clients.slice().sort((a, b) => a.name.localeCompare(b.name, 'ka')).map(c => {
+    const vs = S.bookings.filter(b => b.clientId === c.id);
+    const last = vs.sort((a, b) => startOf(b) - startOf(a))[0];
+    return `<div class="drow"><span class="dt">${esc(c.name[0])}</span><span class="dm"><b>${esc(c.name)}</b><small>${c.phone || 'ნომერი აკლია'}${last ? ` · ბოლო: ${dateLabel(last.day)}` : ''}</small></span>${c.optedOut ? '<span class="pill p-bad">SMS გამორთული</span>' : `<span class="pill p-n">${vs.length} ვიზიტი</span>`}</div>`;
+  }).join('');
+}
+function dashStats(){
+  const w = weekStats();
+  const reminded = S.bookings.filter(b => b.client !== 'none').length;
+  const pct = reminded ? Math.round(100 * S.bookings.filter(b => b.confirmedOnce || b.cancelBy === 'client').length / reminded) : 0;
+  let h = `<div class="stats"><div class="stat money"><div class="k">₾ დაზოგილი</div><div class="v">${gel(w.saved)}</div></div><div class="stat"><div class="k">ჯავშნები</div><div class="v">${w.total}</div></div><div class="stat"><div class="k">პასუხი ბმულზე</div><div class="v">${pct}%</div></div><div class="stat"><div class="k">არ მოვიდა</div><div class="v">${w.ns}</div></div></div>`;
+  const ins = [];
+  if (reminded) ins.push(`შეხსენება ${reminded} კლიენტმა მიიღო, ${pct}%-მა ბმულით უპასუხა.`);
+  if (w.adv) ins.push(`${w.adv} კლიენტმა წინასწარ გააუქმა და ${gel(w.saved)}-ის ადგილი დროულად გათავისუფლდა.`);
+  ins.push(`no-show: ${w.ns} (ადრე ~${S.biz.baseline} კვირაში).`);
+  ins.push(`SMS-ის ხარჯი: ${gel(w.smsCost)}.`);
+  return h + ins.map(t => `<div class="ins">${t}</div>`).join('');
+}
+function renderDash(){
+  const el = $('#dash'); el.hidden = !S.dash.open; if (!S.dash.open) return;
+  const v = S.dash.view;
+  const seg = [['day','დღე'],['week','კვირა'],['clients','კლიენტები'],['stats','სტატისტიკა']].map(([k, l]) => `<button class="seg-b" data-v="${k}" aria-pressed="${k === v}">${l}</button>`).join('');
+  el.innerHTML = `<div class="bp-bar"><span>📅 ${esc(S.biz.name || 'Celfflow')}</span><button id="dashClose" aria-label="კალენდრის დახურვა">✕</button></div><div class="seg">${seg}</div>
+    <div class="dash-body">${v === 'day' ? dashDay() : v === 'week' ? dashWeek() : v === 'clients' ? dashClients() : dashStats()}</div>`;
+  $('#dashClose').onclick = () => { S.dash.open = false; render(); };
+  el.querySelectorAll('.seg-b').forEach(b => b.onclick = () => { S.dash.view = b.dataset.v; render(); });
+  el.querySelectorAll('.wrow').forEach(b => b.onclick = () => { S.dash.day = +b.dataset.day; S.dash.view = 'day'; render(); });
+  const p = $('#dPrev'), n = $('#dNext');
+  if (p) p.onclick = () => { S.dash.day = Math.max(0, S.dash.day - 1); render(); };
+  if (n) n.onclick = () => { S.dash.day++; render(); };
+}
+
+/* ---------- rendering ---------- */
+function pageHtml(){
+  return `<div class="page"><div class="ph">სამშ. 1 / XII</div>` + PAGE.map(r => `<div class="row">
+    <span>${r.truth ? `<span class="strike"><span class="scrib">13:30</span><span class="over">15:30</span></span>` : r.time}</span>
+    <span>${r.name}</span><span class="svc">${SVC[r.svc].page}</span><span class="tel">${r.phone || ''}</span></div>`).join('') + `<div class="row"></div><div class="row"></div></div>`;
+}
+function renderOwner(){
+  const box = $('#ownerMsgs'), typing = $('#typing');
+  box.innerHTML = S.owner.map(m => {
+    if (m.from === 'sys') return `<div class="msg sys">${m.html}</div>`;
+    if (m.photo) return `<div class="msg me photo"><div class="thumb">${pageHtml()}${m.count ? `<span class="cntb">${m.count} ფოტო</span>` : ''}</div><span class="tm">${hm(m.t)}</span></div>`;
+    return `<div class="msg ${m.from}">${m.html}<span class="tm">${hm(m.t)}</span></div>`;
+  }).join('') || `<div class="empty">${document.querySelector('.logo').outerHTML}<b style="color:var(--fg)">Celfflow ბოტი</b><br>AI ადმინისტრატორი შენი ქაღალდის ჯავშნების წიგნისთვის.<br><br>დასაწყებად დააჭირე <b>/start</b>-ს</div>`;
+  if (typing) box.appendChild(typing);
+  box.scrollTop = box.scrollHeight;
+  const last = S.owner[S.owner.length - 1];
+  let chips = (last && last.from === 'bot' && last.chips) || [];
+  if (!S.owner.length) chips = ['/start'];
+  $('#ownerChips').innerHTML = chips.map((c, i) => `<button class="chip" data-i="${i}">${esc(typeof c === 'string' ? c : c.label)}</button>`).join('');
+  $('#ownerChips').querySelectorAll('.chip').forEach(btn => btn.onclick = () => { const c = chips[+btn.dataset.i]; if (typeof c === 'object'){ if (c.act === 'photo') sendPhoto(); else if (c.act === 'seed') seedPhoto(); else if (c.act === 'dash') openDash(); } else ownerSend(c); });
+  $('#photoBtn').disabled = !S.flags.onb;
+}
+function renderClient(){
+  const withSms = S.clients.filter(c => S.sms[c.id]);
+  $('#smsSender').textContent = S.biz.short || 'SMS';
+  $('#smsAvatar').textContent = (S.biz.short || 'S')[0];
+  const box = $('#clientMsgs');
+  const c = cl(S.activeClient);
+  if (!c){
+    $('#smsWho').textContent = '';
+    box.innerHTML = '<div class="empty">აქ გამოჩნდება კლიენტის SMS-ები, როცა 18:00-ზე შეხსენებები გაიგზავნება.</div>';
+    $('#bpage').hidden = true; return;
+  }
+  $('#smsWho').innerHTML = `<select class="client-pick" id="clientPick" aria-label="რომელი კლიენტის ტელეფონი">${withSms.map(x => `<option value="${x.id}" ${x.id === c.id ? 'selected' : ''}>${esc(x.name)} · ${x.phone}</option>`).join('')}</select>`;
+  $('#clientPick').onchange = e => { S.activeClient = +e.target.value; S.openPage = null; render(); };
+  box.innerHTML = S.sms[c.id].map(m => m.from === 'note' ? `<div class="msg sys">${m.html}</div>` :
+    `<div class="msg ${m.from === 'biz' ? 'bot' : 'me'}">${m.html}<span class="tm">${hm(m.t)}</span></div>`).join('');
+  box.scrollTop = box.scrollHeight;
+  box.querySelectorAll('.smslink').forEach(a => a.onclick = e => { e.preventDefault(); S.openPage = +a.dataset.b; render(); });
+  const page = $('#bpage');
+  page.hidden = !S.openPage;
+  if (S.openPage){
+    page.innerHTML = bookingPage();
+    $('#bpClose').onclick = () => { S.openPage = null; render(); };
+    const y = $('#bpYes'), n = $('#bpNo'), st = $('#bpStop');
+    if (y) y.onclick = () => clientAction('yes'); if (n) n.onclick = () => clientAction('no'); if (st) st.onclick = () => clientAction('stop');
+  }
+}
+function statusPill(b){
+  if (b.status === 'cancelled') return b.cancelBy === 'client' ? '<span class="pill p-bad">გააუქმა კლიენტმა</span>' : '<span class="pill p-n">გაუქმდა</span>';
+  if (b.outcome === 'no_show') return '<span class="pill p-bad">არ მოვიდა</span>';
+  if (b.outcome === 'done') return '<span class="pill p-ok">მოვიდა</span>';
+  if (b.client === 'confirmed') return '<span class="pill p-ok">დაადასტურა</span>';
+  if (b.client === 'reminded') return '<span class="pill p-warn">SMS გაიგზავნა</span>';
+  return '<span class="pill p-acc">დაგეგმილი</span>';
+}
+function renderBook(){
+  $('#tab-book').innerHTML = `<h3>გიორგის ქაღალდის წიგნი</h3><p class="sub">ეს გვერდი მეპატრონემ ხელით დაწერა. ჩატში 📷 ღილაკი მის ფოტოს აგზავნის.</p>
+  <div class="paper-wrap">${pageHtml()}<div class="paper-side"><b style="color:var(--fg)">რა უნდა შენიშნოს AI-მ:</b><ul>
+  <li>4-ე ხაზზე 13:30 გადახაზულია და ზემოდან 15:30 აწერია</li><li>გიგას ნომერი არ წერია, მაგრამ ის ბაზაშია ძველი გვერდებიდან</li><li>ლაშას ნომერი არსად არის, ამიტომ ბოტი მეპატრონეს ჰკითხავს</li><li>სერვისები შემოკლებულია: „შეჭ.“, „წვ.“</li></ul>
+  ${S.extraction && S.extraction.done ? '<span class="pill p-ok">ამოკითხულია, ფოტო წაშლილია</span>' : ''}</div></div>`;
+}
+function renderCal(){
+  const w = weekStats();
+  const days = [...new Set(S.bookings.map(b => b.day))].sort((a, b) => a - b);
+  let h = `<div class="stats">
+    <div class="stat"><div class="k">ჯავშნები</div><div class="v">${w.total}</div></div>
+    <div class="stat"><div class="k">დაადასტურა SMS-ით</div><div class="v">${w.conf}</div></div>
+    <div class="stat"><div class="k">წინასწარ გააუქმა</div><div class="v">${w.adv}</div></div>
+    <div class="stat"><div class="k">არ მოვიდა</div><div class="v">${w.ns}</div></div>
+    <div class="stat money"><div class="k">₾ დაზოგილი</div><div class="v">${gel(w.saved)}</div></div></div>`;
+  h += '<h3>კალენდარი</h3>';
+  if (!days.length) h += '<p class="sub">ჯავშნები ჯერ არ არის. გაგზავნე ფოტო ან მომწერე ჯავშანი ჩატში.</p>';
+  days.forEach(d => {
+    h += `<div class="day-h">${dateLong(d)}</div><div class="tbl-wrap"><table><thead><tr><th>დრო</th><th>კლიენტი</th><th>სერვისი</th><th>ტელეფონი</th><th>სტატუსი</th></tr></thead><tbody>` +
+      S.bookings.filter(b => b.day === d).sort((a, b) => a.min - b.min).map(b => { const c = cl(b.clientId); return `<tr><td class="num">${hm(b.min)}</td><td>${esc(c.name)} <span class="src">${b.source}</span></td><td>${SVC[b.svc].short} <span class="src">${gel(SVC[b.svc].price)}</span></td><td class="num">${c.phone || '—'}</td><td>${statusPill(b)}</td></tr>`; }).join('') + '</tbody></table></div>';
+  });
+  h += `<h3 style="margin-top:20px">კლიენტები</h3><p class="sub">ბაზა ავტომატურად შეივსო ფოტოებიდან და ტექსტური ჯავშნებიდან.</p>`;
+  h += S.clients.length ? `<div class="tbl-wrap"><table><thead><tr><th>სახელი</th><th>ტელეფონი</th><th>ვიზიტები</th><th>SMS</th></tr></thead><tbody>` +
+    S.clients.map(c => `<tr><td>${esc(c.name)}</td><td class="num">${c.phone || '—'}</td><td class="num">${S.bookings.filter(b => b.clientId === c.id).length}</td><td>${c.optedOut ? '<span class="pill p-bad">გამოწერილი</span>' : c.phone ? '<span class="pill p-ok">აქტიური</span>' : '<span class="pill p-n">ნომერი აკლია</span>'}</td></tr>`).join('') + '</tbody></table></div>' : '<p class="sub">ჯერ ცარიელია.</p>';
+  $('#tab-cal').innerHTML = h;
+}
+function renderOp(){
+  const x = S.extraction;
+  const biz = S.biz.name || 'გიორგის ბარბერშოპი';
+  const sampleSms = `${biz}: ნიკა, გელოდებით ხვალ, 1 დეკ. 10:00-ზე (შეჭრა). დადასტურება ან გაუქმება: celf.ge/a7k2`;
+  const ka = segments(sampleSms), la = segments(translit(sampleSms));
+  let h = `<h3>პარამეტრები</h3><p class="sub">ეს ეკრანი მხოლოდ Celfflow-ის გუნდს აქვს. მეპატრონე მას ვერ ხედავს.</p><div class="settings">
+    <label class="set"><input type="checkbox" id="setPilot" ${S.settings.pilot ? 'checked' : ''} ${S.photoSent ? 'disabled' : ''}><span><b>პილოტის რეჟიმი</b><br><span class="d">ყველა ამოკითხვას ჯერ ოპერატორი ამოწმებს და მერე მიდის მეპატრონესთან (Wizard of Oz). ${S.photoSent ? 'დემოში ჩართვა მხოლოდ ფოტოს გაგზავნამდეა შესაძლებელი.' : 'ჩართე ფოტოს გაგზავნამდე.'}</span></span></label>
+    <label class="set"><input type="checkbox" id="setPause" ${S.settings.paused ? 'checked' : ''}><span><b>ყველა SMS-ის შეჩერება</b><br><span class="d">ერთი ღილაკით ჩერდება ამ ბიზნესის ყველა გასაგზავნი SMS.</span></span></label>
+    <div class="set"><span><b>SMS-ის დამწერლობა</b><br><span class="d">ქართული ასოები Unicode-ით იგზავნება: ერთ SMS-ში 70 სიმბოლო ეტევა და არა 160. ეს გავლენას ახდენს ფასზე.</span>
+      <span class="radios"><label><input type="radio" name="script" value="ka" ${S.settings.script === 'ka' ? 'checked' : ''}> ქართული: ${ka.n} SMS (${gel(ka.n*SMS_PRICE)})</label>
+      <label><input type="radio" name="script" value="lat" ${S.settings.script === 'lat' ? 'checked' : ''}> ლათინური: ${la.n} SMS (${gel(la.n*SMS_PRICE)})</label></span></span></div></div>`;
+  h += '<h3>ამოკითხვის შემოწმება</h3>';
+  if (x && S.step === 'wait_op' && !x.approved){
+    h += `<p class="sub">შეადარე ფოტოს, ჩაასწორე და დაადასტურე. ყველა შესწორება ჟურნალში ჩაიწერება.</p><div class="review"><div class="thumb" style="width:210px;height:170px">${pageHtml()}</div>
+    <div class="tbl-wrap"><table><thead><tr><th>#</th><th>დრო</th><th>სახელი</th><th>სერვისი</th><th>ტელეფონი</th></tr></thead><tbody>` +
+      x.rows.map((r, i) => `<tr><td class="num">${i+1}</td><td><input id="op-time-${i}" value="${r.time}" class="${r.lowTime ? 'low' : ''}" aria-label="დრო ${i+1}"></td><td><input id="op-name-${i}" value="${esc(r.name)}" aria-label="სახელი ${i+1}"></td>
+        <td><select id="op-svc-${i}" aria-label="სერვისი ${i+1}">${Object.entries(SVC).map(([k, v]) => `<option value="${k}" ${k === r.svc ? 'selected' : ''}>${v.short}</option>`).join('')}</select></td>
+        <td><input id="op-phone-${i}" value="${r.phone}" class="${r.phone ? '' : 'low'}" placeholder="—" aria-label="ტელეფონი ${i+1}"></td></tr>`).join('') +
+      `</tbody></table></div></div><p class="sub" style="margin-top:8px">ყვითლად მონიშნულ ველებში AI დარწმუნებული არ არის.</p><button class="btn" id="opApprove">დადასტურება და მეპატრონისთვის გაგზავნა</button>`;
+  } else h += `<p class="sub">${x && x.approved ? 'რიგი ცარიელია. ბოლო ამოკითხვა დადასტურებულია.' : 'რიგი ცარიელია.'}</p>`;
+  $('#tab-op').innerHTML = h;
+  $('#setPilot').onchange = e => { S.settings.pilot = e.target.checked; log('პილოტის რეჟიმი: ' + (S.settings.pilot ? 'ჩართული' : 'გამორთული')); render(); };
+  $('#setPause').onchange = e => { S.settings.paused = e.target.checked; log('SMS: ' + (S.settings.paused ? 'შეჩერებულია' : 'აღდგენილია')); render(); };
+  document.querySelectorAll('input[name=script]').forEach(r => r.onchange = e => { S.settings.script = e.target.value; log('SMS-ის დამწერლობა: ' + (e.target.value === 'ka' ? 'ქართული' : 'ლათინური')); render(); });
+  const ap = $('#opApprove'); if (ap) ap.onclick = approveOperator;
+  $('#opCnt').hidden = !(x && S.step === 'wait_op' && !x.approved);
+}
+function renderLog(){
+  const total = S.log.reduce((a, l) => a + (l.cost || 0), 0);
+  $('#tab-log').innerHTML = `<h3>ჟურნალი</h3><p class="sub">ყველა მოქმედება, თანხმობა და გაგზავნილი SMS ფასით. SMS ჯამში: ${gel(total)} (₾0.03 თითო ნაწილზე, SMS Office).</p>` +
+    (S.log.length ? '<ul class="log">' + S.log.slice().reverse().map(l => `<li><span class="lt">${l.t}</span><span>${esc(l.text)}</span><span class="lc">${l.cost ? gel(l.cost) : ''}</span></li>`).join('') + '</ul>' : '<p class="sub">ჯერ ცარიელია.</p>');
+}
+function hint(){
+  const f = S.flags;
+  if (S.step === 'pre') return 'დაიწყე: მეპატრონის ჩატში დააჭირე <strong>/start</strong>.';
+  if (!f.onb) return 'გაიარე დაყენება: პასუხები ღილაკებითაც შეგიძლია აირჩიო.';
+  if (S.step === 'wait_op') return '<strong>ოპერატორის</strong> ჩანართში შეადარე ფოტოს და დაადასტურე.';
+  if (S.step === 'review') return 'შეასწორე გაურკვეველი ხაზი (<strong>4: 15:30</strong>), დაამატე ლაშას ნომერი და დაწერე <strong>OK</strong>.';
+  if (S.step === 'confirm_text') return 'დაადასტურე ტექსტით ჯავშანი.';
+  if (!f.photo) return 'დააჭირე 📷-ს და გაუგზავნე ბოტს ხვალინდელი გვერდის ფოტო. თუ ჯერ <strong>ოპერატორის</strong> ჩანართში პილოტის რეჟიმს ჩართავ, ნახავ ადამიანის მიერ შემოწმებასაც.';
+  if (!f.reminders) return 'შეხსენებები ვიზიტამდე <strong>24 საათით ადრე</strong> იგზავნება. თუ კლიენტს ნომერი არ აქვს, ბოტს მისწერე, მაგ.: „ლაშა 595 12 34 56“.';
+  if (!f.reply) return 'კლიენტის ტელეფონში დააჭირე SMS-ის <strong>ბმულს</strong> და აირჩიე <strong>მოვალ</strong> ან <strong>ვერ მოვალ</strong>. სხვა კლიენტის არჩევა ზემოთ, სიიდან შეგიძლია.';
+  if (!f.dash) return 'ბარბერის ჩატში დააჭირე <strong>📅 კალენდარს</strong>: გაიხსნება დღის და კვირის განრიგი, კლიენტები და სტატისტიკა. Telegram-ში ეს Mini App იქნება, ბრაუზერშიც გაიხსნება.';
+  if (!f.morning) return 'დააჭირე <strong>09:00 · დილის შეჯამება</strong>.';
+  if (!f.evening) return 'დააჭირე <strong>20:00 · დღის დასრულება</strong> და მონიშნე, ვინ არ მოვიდა.';
+  if (!f.weekly) return 'დააჭირე <strong>კვირის ანგარიში</strong>: ₾ no-show მრიცხველი.';
+  return 'სრული ციკლი გაიარე ✅ სცადე: „გადაიტანე ნიკა 11:30“, „გააუქმე ლაშა“ ან ახალი ჯავშანი. <strong>თავიდან დაწყება</strong> ყველაფერს ასუფთავებს.';
+}
+function setTab(t){ S.tab = t; document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t))); ['book','cal','op','log'].forEach(k => $('#tab-' + k).hidden = k !== t); }
+function render(){
+  $('#clock').textContent = `${dateLong(today())} · ${hm(tod())}`;
+  const on = S.flags.photo;
+  ['#t09', '#t20', '#tweek'].forEach(id => $(id).disabled = !on || S.step === 'review' || S.step === 'wait_op');
+  document.querySelectorAll('.sb-time').forEach(e => e.textContent = hm(tod()));
+  const f = S.flags;
+  const steps = [['დაყენება', f.onb], ['ფოტო', f.photo], ['შეხსენება 24სთ-ით ადრე', f.reminders], ['კლიენტის პასუხი', f.reply], ['კალენდარი', f.dash], ['09:00 დილა', f.morning], ['20:00 საღამო', f.evening], ['კვირის ანგარიში', f.weekly]];
+  const cur = steps.findIndex(s => !s[1]);
+  $('#steps').innerHTML = steps.map(([l, d], i) => `<li class="${d ? 'done' : i === cur ? 'cur' : ''}"${i === cur ? ' aria-current="step"' : ''}><span class="n">${d ? '✓' : i + 1}</span>${l}</li>`).join('');
+  const nextBtn = {5:'#t09', 6:'#t20', 7:'#tweek'}[cur];
+  ['#t09', '#t20', '#tweek'].forEach(id => $(id).classList.toggle('next', id === nextBtn));
+  $('#dashBtn').disabled = !S.flags.onb;
+  renderDash();
+  $('#hint').innerHTML = hint();
+  renderOwner(); renderClient(); renderBook(); renderCal(); renderOp(); renderLog();
+}
+
+/* ---------- wiring ---------- */
+$('#ownerForm').onsubmit = e => { e.preventDefault(); const i = $('#ownerInput'); const v = i.value; i.value = ''; ownerSend(v); };
+$('#photoBtn').onclick = sendPhoto;
+$('#dashBtn').onclick = openDash;
+$('#t09').onclick = jobMorning; $('#t20').onclick = jobEvening; $('#tweek').onclick = jobWeekly;
+$('#reset').onclick = () => { initState(); setTab('book'); render(); };
+document.querySelectorAll('.tab').forEach(b => b.onclick = () => setTab(b.dataset.tab));
+initState(); render();
+</script>
+</body>
+</html>
